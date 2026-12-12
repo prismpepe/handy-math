@@ -99,8 +99,9 @@ class Api:
         except Exception:
             return False
 
-    def save_text(self, name, text):
-        path = dialogs.pick_save(None, name or "数式.md", "md")
+    def save_text(self, name, text, kind="md"):
+        kind = kind if kind in ("md", "tex") else "md"
+        path = dialogs.pick_save(None, name or ("数式." + kind), kind)
         if not path:
             return {"path": ""}
         try:

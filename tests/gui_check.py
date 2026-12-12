@@ -145,6 +145,18 @@ def drive():
         check("%s が、式へ入る" % kind, env in val(), True)
     js("""(function(){ var e = document.querySelector('#grid input[data-r="0"][data-c="0"]'); var dt = new DataTransfer(); dt.setData('text', '1\t2\t3\\n4\t5\t6');
       e.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true})); })(); null""")
+    # コード欄は、直接直せる（式と、相互に反映）
+    clear()
+    js("var c = document.getElementById('codeView'); c.value = '\\\\frac{1}{2}'; c.dispatchEvent(new Event('input')); null"); settle()
+    check("TeX のコード欄を直すと、式へ反映される", val(), r"\frac{1}{2}")
+    js("mf.focus(); mf.executeCommand('selectAll'); mf.insert('x^2', {format: 'latex'}); null"); settle()
+    check("式を直すと、コード欄も変わる", js("document.getElementById('codeView').value"), "x^2")
+    check("コード欄は、読み取り専用ではない", js("document.getElementById('codeView').readOnly"), False)
+    check("書き出しボタンの並び: 形 → Markdown 用にコピー → .md 保存 → TeX コードをコピー → TeX 保存",
+          js("Array.from(document.querySelectorAll('.bar button, .bar select')).map(e => e.id)"), ['mdMode', 'btnCopyMd', 'btnSave', 'btnCopy', 'btnSaveTex'])
+    check("青いボタンは、書き出しの欄に無い", js("document.querySelectorAll('.bar button.primary').length"), 0)
+    check("「TeX 読み込み」と「全部消す」は、式の欄の右上にある", js("Array.from(document.querySelectorAll('#rhead button')).map(e => e.id)"), ['btnLoad', 'btnClear'])
+    check("書き出しの欄に、見出し（Markdown Editor へ・TeX）は無い", js("document.querySelectorAll('.bar .gl').length"), 0)
     # TeX から読み込む
     clear()
     js("document.getElementById('btnLoad').click(); document.getElementById('loadText').value = '$$ x^2 + 1 $$'; document.getElementById('dlgLoad').close('ok'); null"); settle()

@@ -39,7 +39,10 @@ h1 { margin: 0 8px 0 0; font-size: 18px; }
 .item.formula .n { flex: none; width: 11em; }
 .none { color: var(--muted); padding: 12px 4px; }
 .hint { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0 0 10px; }
-#rhead { display: flex; align-items: baseline; gap: 10px; }
+#rhead { display: flex; align-items: center; gap: 10px; }
+#rhead .grow { flex: 1; }
+#codehead { display: flex; align-items: baseline; gap: 10px; }
+#codehead .sub { color: var(--muted); font-size: 13px; }
 #rhead h2 { margin: 0; font-size: 17px; }
 #rhead .sub { color: var(--muted); font-size: 13px; }
 math-field { display: block; width: 100%; flex: 1; min-height: 160px; font-size: 34px; padding: 14px 16px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); --caret-color: var(--accent); --selection-background-color: rgba(47,129,247,.3); --placeholder-color: #d29922; }
@@ -53,7 +56,7 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 .grp2 { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
 .grp2 .gl { font-size: 12px; font-weight: 700; color: var(--muted); margin-right: 2px; }
 details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
-#codeView { width: 100%; height: 70px; font: 13px/1.5 Consolas, "BIZ UDGothic", monospace; margin-top: 4px; }
+#codeView { width: 100%; height: 96px; font: 13px/1.5 Consolas, "BIZ UDGothic", monospace; margin-top: 4px; }
 /* 表で入れる */
 #tbl h2 { margin: 0 0 6px; font-size: 17px; }
 #tbl .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
@@ -98,27 +101,28 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
     </div>
   </div>
   <div id="right">
-    <div id="rhead"><h2>式</h2><span class="sub">式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</span></div>
+    <div id="rhead"><h2>式</h2><span class="sub">式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</span>
+      <span class="grow"></span><button id="btnLoad">TeX 読み込み</button><button id="btnClear">全部消す</button></div>
     <math-field id="mf" math-virtual-keyboard-policy="manual"></math-field>
     <div id="warn"><span id="warnText"></span><button id="btnNext">次の空欄へ</button></div>
     <p class="hint" style="margin:0">打ち方: <b>/</b> で分数、<b>^</b> で上付き、<b>_</b> で下付き、<b>sqrt</b> で平方根、<b>pi</b> で π。矢印キーで、式の中を動けます。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</p>
     <div class="bar">
-      <div class="grp2"><span class="gl">Markdown Editor へ</span>
-        <button id="btnCopyMd" class="primary">Markdown 用にコピー</button>
+      <div class="grp2">
         <label>形: <select id="mdMode" title="Markdown に書く形（コピーも保存も、この形）">
           <option value="block">$$ … $$（独立した行）</option>
           <option value="inline">$…$（文中）</option>
           <option value="fence">```math</option>
         </select></label>
+        <button id="btnCopyMd">Markdown 用にコピー</button>
         <button id="btnSave">.md 保存</button>
       </div>
-      <div class="grp2"><span class="gl">TeX</span>
+      <div class="grp2">
         <button id="btnCopy">TeX コードをコピー</button>
-        <button id="btnLoad">TeX から読み込む…</button>
+        <button id="btnSaveTex">TeX 保存</button>
       </div>
-      <button id="btnClear">全部消す</button>
     </div>
-    <details><summary>TeX のコードを見る（確認用）</summary><textarea id="codeView" readonly></textarea></details>
+    <div id="codehead"><b>TeX のコード</b><span class="sub">直接書き直すと、上の式に反映されます。式を直すと、ここも変わります。</span></div>
+    <textarea id="codeView" spellcheck="false"></textarea>
   </div>
 </div>
 <div id="status"></div>
@@ -212,7 +216,7 @@ function insertTex(tex) {
 }
 function onChange() {
   const v = mf.value, n = phCount();
-  $('codeView').value = v;
+  if (document.activeElement !== $('codeView')) $('codeView').value = v;   // コード欄を打っている最中は、書き換えない
   $('warn').classList.toggle('on', n > 0);
   $('warnText').textContent = '空欄（□）が ' + n + ' か所残っています。入力するか、消してください。';
   if (n === 0 && $('status').classList.contains('warn')) status('');
@@ -231,10 +235,16 @@ function ready(what) {                                               // 空欄�
 async function copy(text, what) { const ok = await api().copy_text(text); status(ok ? what + 'をコピーしました。' : 'コピーできませんでした。', !ok); }
 $('btnCopyMd').onclick = async () => { const v = ready('コピー'); if (v) copy(await api().wrap_markdown(v, $('mdMode').value), 'Markdown 用の式'); };
 $('btnCopy').onclick = () => { const v = ready('コピー'); if (v) copy(v, 'TeX のコード'); };
+$('codeView').addEventListener('input', () => { mf.value = $('codeView').value; onChange(); });   // コード欄を直すと、式へ反映
 $('mdMode').onchange = () => api().set_prefs({ mdMode: $('mdMode').value });
 $('btnSave').onclick = async () => {
   const v = ready('保存'); if (!v) return;
-  const r = await api().save_text('数式.md', await api().wrap_markdown(v, $('mdMode').value));
+  const r = await api().save_text('数式.md', await api().wrap_markdown(v, $('mdMode').value), 'md');
+  status(r.error ? r.error : r.path ? '保存しました: ' + r.path : '', !!r.error);
+};
+$('btnSaveTex').onclick = async () => {
+  const v = ready('保存'); if (!v) return;
+  const r = await api().save_text('数式.tex', v, 'tex');
   status(r.error ? r.error : r.path ? '保存しました: ' + r.path : '', !!r.error);
 };
 $('btnLoad').onclick = () => { $('loadText').value = ''; $('dlgLoad').showModal(); $('loadText').focus(); };
