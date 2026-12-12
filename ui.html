@@ -122,8 +122,8 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
     </ul>
     <div id="warn"><span id="warnText"></span><button id="btnNext">次の空欄へ</button></div>
     <div id="selInfo" hidden>いま式の一部を選んでいます。左の部品を押すと、選んだ部分が部品の
-      <select id="selTo" title="部品に空欄（□）が複数あるとき、選んだ部分を入れる場所"><option value="1">1 番目</option><option value="2">2 番目</option><option value="3">3 番目</option><option value="last">最後</option></select>
-      の □ に入ります（例: 分数なら、1 番目＝分子、2 番目＝分母）。</div>
+      <select id="selTo" title="部品に空欄（□）が複数あるとき、選んだ部分を入れる場所"><option value="1">1 番目</option><option value="2">2 番目</option><option value="3">3 番目</option><option value="4">4 番目</option><option value="last">最後</option></select>
+      の □ に入ります（例: 分数なら、1 番目＝分子、2 番目＝分母）。部品の □ の数より大きいときは、最後の □ に入ります。</div>
     <div id="vsplit" role="separator" aria-orientation="horizontal" title="ドラッグして、式とコード欄の高さを変えます（ダブルクリックで元の高さ）"></div>
     <div class="bar" id="bar">
       <div class="grp2">
@@ -312,7 +312,9 @@ function toMl(tex, hasSel, which) {                                  // 部品�
 function hasSelection() { const r = mf.selection && mf.selection.ranges && mf.selection.ranges[0]; return !!r && r[0] !== r[1]; }
 function insertTex(tex) {
   mf.focus();
-  mf.insert(toMl(tex, hasSelection(), $('selTo').value), { format: 'latex', selectionMode: 'placeholder', insertionMode: 'replaceSelection' });
+  const sel = hasSelection(), which = $('selTo').value, total = (tex.match(/□/g) || []).length;
+  if (sel && total && which !== 'last' && +which > total) status('この部品の □ は ' + total + ' つなので、選んだ部分は最後の □ に入れました。');
+  mf.insert(toMl(tex, sel, which), { format: 'latex', selectionMode: 'placeholder', insertionMode: 'replaceSelection' });
   onChange();
 }
 function onChange() {

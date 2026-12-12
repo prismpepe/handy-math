@@ -130,6 +130,8 @@ def drive():
     check("式の一部を選ぶと、「選んだ部分を入れる場所」の案内が出る", js("[!document.getElementById('selInfo').hidden, document.getElementById('selTo').value]"), [True, "1"])
     js("var s = document.getElementById('selTo'); s.value = '2'; null"); item('分数')
     check("入れる場所を「2 番目」にすると、分母に入る", val(), r"\frac{\placeholder{}}{x+1}")
+    clear(); js("mf.value = 'x+1'; mf.executeCommand('selectAll'); document.getElementById('selTo').value = '4'; null"); settle(); item('分数')
+    check("「4 番目」でも、分数（□ は 2 つ）の最後の □（分母）に入り、知らせが出る", [val(), '2 つ' in js("document.getElementById('status').textContent")], [r"\frac{\placeholder{}}{x+1}", True])
     clear(); js("mf.value = 'x+1'; mf.executeCommand('selectAll'); document.getElementById('selTo').value = 'last'; null"); settle(); item('分数')
     check("入れる場所を「最後」にしても、分母に入る", val(), r"\frac{\placeholder{}}{x+1}")
     js("document.getElementById('selTo').value = '1'; null")
