@@ -157,6 +157,47 @@ def drive():
     check("青いボタンは、書き出しの欄に無い", js("document.querySelectorAll('.bar button.primary').length"), 0)
     check("「TeX 読み込み」と「全部消す」は、式の欄の右上にある", js("Array.from(document.querySelectorAll('#rhead button')).map(e => e.id)"), ['btnLoad', 'btnClear'])
     check("書き出しの欄に、見出し（Markdown Editor へ・TeX）は無い", js("document.querySelectorAll('.bar .gl').length"), 0)
+    # よく使う
+    def favs():
+        return js("favs")
+    def star(name):
+        js("Array.from(document.querySelectorAll('#items .cardw')).find(w => w.dataset.name === %r).querySelector('.star').click(); null" % name); time.sleep(.6)
+    cat('基本')
+    check("「★ よく使う」は、最初は空", [favs(), js("document.querySelector('#cats .cat[data-k=fav]').textContent")], [[], '★ よく使う（0）'])
+    star('分数'); star('平方根（ルート）')
+    check("☆ を押すと、よく使うへ入り、保存される", [favs(), api.get_prefs().get('favs')], [['分数', '平方根（ルート）'], '分数\n平方根（ルート）'])
+    check("入れた部品の印が ★ になる", js("Array.from(document.querySelectorAll('#items .star.on')).map(b => b.dataset.name)"), ['分数', '平方根（ルート）'])
+    check("タブに個数が出る", js("document.querySelector('#cats .cat[data-k=fav]').textContent"), '★ よく使う（2）')
+    cat('fav')
+    check("「よく使う」を開くと、入れた順に並ぶ", names(), ['分数', '平方根（ルート）'])
+    clear(); item('平方根（ルート）')
+    check("「よく使う」の部品も、式へ入る", r"\sqrt" in val(), True)
+    js("moveFav('平方根（ルート）', '分数'); null"); time.sleep(.8)
+    check("並べ替えると、順番が保存される", [names(), api.get_prefs().get('favs')], [['平方根（ルート）', '分数'], '平方根（ルート）\n分数'])
+    js("""(function(){ var ws = document.querySelectorAll('#items .cardw'); var dt = new DataTransfer();
+      ws[1].dispatchEvent(new DragEvent('dragstart', {dataTransfer: dt, bubbles: true})); ws[0].dispatchEvent(new DragEvent('drop', {dataTransfer: dt, bubbles: true, cancelable: true})); })(); null"""); time.sleep(.8)
+    check("ドラッグで並べ替えられる", names(), ['分数', '平方根（ルート）'])
+    star('分数')
+    check("★ を押すと、よく使うから外れ、一覧からも消える", [favs(), names()], [['平方根（ルート）'], ['平方根（ルート）']])
+    star('平方根（ルート）')
+    check("全部外すと、案内が出る", js("document.querySelector('#items .none') !== null"), True)
+    # 上限
+    api.set_prefs({'favs': '\n'.join(js("ITEMS.slice(0, 30).map(i => i.name)"))}); js("syncFavs(); null"); time.sleep(.6)
+    check("30 個まで入る", len(favs()), 30)
+    cat(js('ITEMS[30].cat')); star(js('ITEMS[30].name'))
+    check("30 個を超えると、入れられない（理由を知らせる）", [len(favs()), '30 個まで' in js("document.getElementById('status').textContent")], [30, True])
+    # 複数のウィンドウ
+    api.set_prefs({'favs': '階乗\nなんでもない名前'}); js("window.dispatchEvent(new Event('focus')); null"); time.sleep(.8)
+    check("前面に戻ると、ほかのウィンドウの変更を取り込む（知らない名前は捨てる）", favs(), ['階乗'])
+    api.set_prefs({'favs': '階乗'})
+    js("favEdit(f => { f.push('絶対値'); }); null"); time.sleep(.8)
+    api.set_prefs({'favs': '階乗\nノルム'})
+    js("toggleFav('二項係数（組合せ）'); null"); time.sleep(.8)
+    check("変更の前に最新を読み直すので、ほかのウィンドウの追加を消さない", api.get_prefs().get('favs'), '階乗\nノルム\n二項係数（組合せ）')
+    search('ぶんすう')
+    check("検索結果にも ☆ が付く", js("document.querySelectorAll('#items .star').length"), 1)
+    search('')
+    api.set_prefs({'favs': ''}); js("syncFavs(); null"); time.sleep(.5)
     # TeX から読み込む
     clear()
     js("document.getElementById('btnLoad').click(); document.getElementById('loadText').value = '$$ x^2 + 1 $$'; document.getElementById('dlgLoad').close('ok'); null"); settle()
@@ -164,6 +205,20 @@ def drive():
     # 下書き
     time.sleep(1.2)
     check("入力中の式が、下書きとして保存される", api.get_prefs().get('draft'), 'x^2 + 1')
+    # ログ
+    def text():
+        p = api.log_info()["path"]
+        return open(p, encoding="utf-8").read() if p and os.path.exists(p) else ""
+    check("ログに、起動の経過が残る", "起動が完了しました" in text(), True)
+    js("document.getElementById('btnAbout').click(); null"); time.sleep(.8)
+    check("「情報」の窓に、ログの欄がある（オン）", js("[document.getElementById('aLog').checked, !!document.getElementById('aLogOpen')]"), [True, True])
+    js("var c = document.getElementById('aLog'); c.checked = false; c.dispatchEvent(new Event('change')); null"); time.sleep(.6)
+    n = len(text()); api.log("止めたあとの記録"); time.sleep(.3)
+    check("オフにすると保存され、書かれなくなる", [api.get_prefs().get('log'), api.log_info()['on'], len(text()) == n], [False, False, True])
+    js("var c = document.getElementById('aLog'); c.checked = true; c.dispatchEvent(new Event('change')); null"); time.sleep(.6)
+    check("オンへ戻すと、また書かれる", ["ログを、オンにしました" in text(), api.log_info()['on']], [True, True])
+    js("document.getElementById('dlgAbout').close(); setTimeout(() => { throw new Error('テスト用の例外'); }, 0); null"); time.sleep(.8)
+    check("画面の例外が、ログに残る", "テスト用の例外" in text(), True)
     print('RESULT %d / %d' % (sum(results), len(results)), flush=True)
     w.destroy()
 

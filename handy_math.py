@@ -87,10 +87,27 @@ class Api:
                 merged.update({k: v for k, v in prefs.items() if isinstance(k, str) and isinstance(v, (str, int, bool))})
                 data["prefs"] = merged
                 settings.save(data)
+            if "log" in prefs:
+                applog.set_enabled(prefs["log"])
+                if prefs["log"]:
+                    applog.log("ログを、オンにしました")
         return True
 
     def log(self, msg):
+        """画面（JavaScript）の記録を、ログへ書く。"""
         applog.log("画面: %s" % str(msg)[:300])
+        return True
+
+    def log_info(self):
+        """ログの置き場所と、オンかどうか。"""
+        return {"path": applog.path(), "on": applog.enabled()}
+
+    def open_log_folder(self):
+        p = applog.path()
+        if p and os.path.isdir(os.path.dirname(p)):
+            os.startfile(os.path.dirname(p))
+            return True
+        return False
 
     def copy_text(self, text):
         try:

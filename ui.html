@@ -34,7 +34,14 @@ h1 { margin: 0 8px 0 0; font-size: 18px; }
 .item { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 4px; min-height: 84px; background: var(--card); border-color: var(--border); }
 .item .f { min-height: 40px; display: flex; align-items: center; justify-content: center; max-width: 100%; overflow: hidden; font-size: 21px; color: var(--fg); }
 .item .n { font-size: 14px; color: var(--fg); line-height: 1.3; font-weight: 600; }
-.item.formula { grid-column: span 3; flex-direction: row; justify-content: flex-start; gap: 14px; padding: 8px 12px; min-height: 64px; text-align: left; }
+.cardw { position: relative; display: flex; }
+.cardw > .item { flex: 1; min-width: 0; }
+.cardw.formula { grid-column: span 3; }
+.cardw .star { position: absolute; top: 3px; right: 4px; border: none; background: transparent; padding: 0 4px; font-size: 17px; line-height: 1.2; color: var(--muted); opacity: .55; }
+.cardw .star:hover { opacity: 1; color: #d29922; }
+.cardw .star.on { color: #d29922; opacity: 1; }
+.cardw.dragover { outline: 2px solid var(--accent); border-radius: 6px; }
+.item.formula { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 8px 12px; min-height: 64px; text-align: left; }
 .item.formula .f { flex: 1; justify-content: flex-start; font-size: 19px; overflow-x: auto; }
 .item.formula .n { flex: none; width: 11em; }
 .none { color: var(--muted); padding: 12px 4px; }
@@ -129,7 +136,10 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
 <dialog id="dlgLoad"><h2>TeX から読み込む</h2><p class="hint">TeX で書いた式を貼り付けてください（<code>$$ … $$</code> や <code>```math</code> で囲んであっても読めます）。</p>
   <textarea id="loadText" spellcheck="false"></textarea>
   <form method="dialog" style="margin-top:8px"><button value="ok" class="primary" id="loadOk">読み込む</button> <button value="cancel">やめる</button></form></dialog>
-<dialog id="dlgAbout"><h2 id="aboutTitle"></h2><p id="aboutRepo"></p><pre id="aboutNotices"></pre><form method="dialog"><button>閉じる</button></form></dialog>
+<dialog id="dlgAbout"><h2 id="aboutTitle"></h2><p id="aboutRepo"></p><pre id="aboutNotices"></pre>
+  <label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="aLog"><span>動作の記録（ログ）を残す</span></label>
+  <p class="hint" style="margin:0 0 4px">起動・終了・エラーだけを記録します（式の中身は書きません）。動作が不安定なときの手がかりになります。</p>
+  <form method="dialog" style="display:flex;gap:8px;margin-top:8px"><button type="button" id="aLogOpen" title="ログのファイルがあるフォルダーを開きます">ログの場所を開く</button><span style="flex:1"></span><button class="primary">閉じる</button></form></dialog>
 <script>
 const PH = '□';
 let katex = null, mf = null, ITEMS = [], FORMULAS = [], CATS = [], FCATS = [], MKINDS = {}, curCat = '基本';
@@ -163,6 +173,7 @@ function buildCats() {
       b.onclick = () => { $('search').value = ''; showCat(key); }; g.appendChild(b); });
     box.append(l, g);
   };
+  row('よく使う', [['fav', '★ よく使う']]);
   row('部品', CATS.map(c => [c, c]));
   row('公式・例', FCATS.map(c => ['f:' + c, c]));
   row('表から作る', Object.keys(TABLES).map(k => ['tbl:' + k, TABLES[k].label]));
@@ -172,7 +183,10 @@ function showCat(key) {
   curCat = key; markCat(key);
   if (key.startsWith('tbl:')) { showTable(key.slice(4)); return; }
   $('tbl').hidden = true; $('palette').hidden = false;
-  if (key.startsWith('f:')) {
+  if (key === 'fav') {
+    $('palHint').textContent = 'よく使う部品・公式です。部品や公式の右上の ☆ を押すと、ここに入ります（★ を押すと外れます）。ドラッグで並べ替えられます。';
+    drawItems(favItems(), '', false, true);
+  } else if (key.startsWith('f:')) {
     $('palHint').textContent = '完成した式の例です。押すと、右の式へ入ります。入れたあとで、数字や文字を自由に直せます。';
     drawItems(FORMULAS.filter(i => 'f:' + i.cat === key), '', true);
   } else {
@@ -180,18 +194,36 @@ function showCat(key) {
     drawItems(ITEMS.filter(i => i.cat === key), '', false);
   }
 }
-function drawItems(list, q, formula) {
+function favItems() { const all = ITEMS.concat(FORMULAS); return favs.map(n => all.find(i => i.name === n)).filter(Boolean); }
+function drawItems(list, q, formula, inFav) {
   const box = $('items'); box.textContent = '';
-  if (!list.length) { const d = document.createElement('div'); d.className = 'none'; d.style.gridColumn = 'span 3'; d.textContent = '「' + q + '」に合う部品・公式はありません。別の言い方（例: 「ルート」→「平方根」）でお試しください。'; box.appendChild(d); return; }
+  if (!list.length) {
+    const d = document.createElement('div'); d.className = 'none'; d.style.gridColumn = 'span 3';
+    d.textContent = inFav ? 'まだありません。部品や公式の右上の ☆ を押すと、ここに入ります。' : '「' + q + '」に合う部品・公式はありません。別の言い方（例: 「ルート」→「平方根」）でお試しください。';
+    box.appendChild(d); return;
+  }
   for (const it of list) {
     const isF = formula || FORMULAS.includes(it);
+    const w = document.createElement('div'); w.className = 'cardw' + (isF ? ' formula' : ''); w.dataset.name = it.name;
     const b = document.createElement('button'); b.className = 'item' + (isF ? ' formula' : ''); b.title = it.tex;
     const f = document.createElement('div'); f.className = 'f';
     try { render(f, it.tex, false); } catch (e) { f.textContent = it.tex; }
     const n = document.createElement('div'); n.className = 'n'; n.textContent = it.name;
     if (isF) b.append(n, f); else b.append(f, n);
-    b.onclick = () => insertTex(it.tex); box.appendChild(b);
+    b.onclick = () => insertTex(it.tex);
+    const st = document.createElement('button'); st.className = 'star'; st.dataset.name = it.name;
+    st.onclick = e => { e.stopPropagation(); toggleFav(it.name); };
+    w.append(b, st);
+    if (inFav) {
+      w.draggable = true;
+      w.ondragstart = e => { e.dataTransfer.setData('text/plain', it.name); e.dataTransfer.effectAllowed = 'move'; };
+      w.ondragover = e => { e.preventDefault(); w.classList.add('dragover'); };
+      w.ondragleave = () => w.classList.remove('dragover');
+      w.ondrop = e => { e.preventDefault(); w.classList.remove('dragover'); moveFav(e.dataTransfer.getData('text/plain'), it.name); };
+    }
+    box.appendChild(w);
   }
+  paintStars();
 }
 function onSearch() {
   const q = $('search').value.trim();
@@ -201,6 +233,41 @@ function onSearch() {
   const norm = s => s.normalize('NFKC').toLowerCase(), words = norm(q).split(/\s+/);
   drawItems(ITEMS.concat(FORMULAS).filter(i => { const h = norm(i.name + ' ' + i.kw + ' ' + i.tex + ' ' + i.cat); return words.every(w => h.includes(w)); }), q, false);
 }
+
+/* ---------- よく使う ---------- */
+const FAV_MAX = 30;
+let favs = [], favChain = Promise.resolve();
+const parseFavs = s => (s || '').split('\n').filter(Boolean);
+const knownName = n => ITEMS.some(i => i.name === n) || FORMULAS.some(i => i.name === n);
+function paintStars() {
+  document.querySelectorAll('#items .star').forEach(b => { const on = favs.includes(b.dataset.name); b.classList.toggle('on', on); b.textContent = on ? '★' : '☆';
+    b.title = on ? 'よく使うから外す' : 'よく使うに入れる'; });
+  const fb = document.querySelector('#cats .cat[data-k="fav"]'); if (fb) fb.textContent = '★ よく使う（' + favs.length + '）';
+}
+function refreshFav() { if (curCat === 'fav' && !$('search').value.trim()) showCat('fav'); else paintStars(); }
+// 変更は、保存されている最新の内容を読み直してから行う（複数のウィンドウで、片方の変更を消さないため）
+function favEdit(fn) {
+  favChain = favChain.then(async () => {
+    const f = parseFavs((await api().get_prefs()).favs).filter(knownName);
+    if (fn(f) === false) { favs = f; refreshFav(); return; }
+    favs = f; await api().set_prefs({ favs: f.join('\n') }); refreshFav();
+  }).catch(e => status('「よく使う」を保存できませんでした: ' + e, true));
+  return favChain;
+}
+function toggleFav(name) {
+  return favEdit(f => {
+    const i = f.indexOf(name);
+    if (i >= 0) { f.splice(i, 1); return; }
+    if (f.length >= FAV_MAX) { status('「よく使う」は ' + FAV_MAX + ' 個までです。いらないものを外してください。', true); return false; }
+    f.push(name);
+  });
+}
+function moveFav(from, to) {
+  if (from === to) return;
+  return favEdit(f => { const i = f.indexOf(from), j = f.indexOf(to); if (i < 0 || j < 0) return false; f.splice(i, 1); f.splice(f.indexOf(to), 0, from); });
+}
+async function syncFavs() { favs = parseFavs((await api().get_prefs()).favs).filter(knownName); refreshFav(); }
+window.addEventListener('focus', () => { if (window.__ready) syncFavs(); });
 
 /* ---------- 式（MathLive） ---------- */
 function phCount() { return (mf.value.match(/\\placeholder/g) || []).length; }
@@ -311,8 +378,22 @@ $('tblInsert').onclick = async () => { const tex = await tblTex(); if (!tex) { s
 /* ---------- このアプリについて ---------- */
 $('btnAbout').onclick = async () => {
   const i = await api().get_info(); $('aboutTitle').textContent = i.name + ' v' + i.version;
-  $('aboutRepo').textContent = i.repo; $('aboutNotices').textContent = await api().get_notices(); $('dlgAbout').showModal();
+  $('aboutRepo').textContent = i.repo; $('aboutNotices').textContent = await api().get_notices();
+  try { $('aLog').checked = (await api().log_info()).on; } catch (e) { }
+  $('dlgAbout').showModal();
 };
+
+$('aLog').onchange = () => { api().set_prefs({ log: $('aLog').checked }); status($('aLog').checked ? '動作の記録（ログ）を残します。' : '動作の記録（ログ）を止めます。'); };
+$('aLogOpen').onclick = async () => { if (!(await api().open_log_folder())) status('ログのフォルダーがまだありません（何も記録されていません）。', true); };
+
+/* ---------- 動作の記録（ログ） ---------- */
+const T0 = performance.now(), logQueue = [];
+function logMsg(m) {         // 本体に渡す（本体の準備前なら、ためておく）。ログが止まっていれば、本体が捨てる
+  const a = window.pywebview && window.pywebview.api; const t = '+' + Math.round(performance.now() - T0) + 'ms ' + m;
+  if (a && typeof a.log === 'function') { while (logQueue.length) a.log(logQueue.shift()); a.log(t); } else logQueue.push(t);
+}
+window.addEventListener('error', e => logMsg('エラー: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'));
+window.addEventListener('unhandledrejection', e => logMsg('未処理の失敗: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
 
 /* ---------- 起動 ---------- */
 function inject(js, css) {
@@ -320,6 +401,7 @@ function inject(js, css) {
   if (js) { const sc = document.createElement('script'); sc.textContent = js; document.head.appendChild(sc); }
 }
 async function init() {
+  logMsg('起動の処理を始めます');
   const k = await api().get_katex(); inject(k.js, k.css); katex = window.katex;
   inject(await api().get_mathlive());                                 // MathLive は、KaTeX と同じフォントを使う（上で埋め込み済み）
   const ME = window.MathfieldElement || customElements.get('math-field');
@@ -330,12 +412,14 @@ async function init() {
   mf.addEventListener('input', onChange);
   const d = await api().get_items(); ITEMS = d.items; FORMULAS = d.formulas; CATS = d.categories; FCATS = d.formula_categories; MKINDS = d.matrix_kinds;
   for (const [name, env] of Object.entries(MKINDS)) { const o = document.createElement('option'); o.value = env; o.textContent = name; $('tblOpt').appendChild(o); }
-  buildCats(); showCat('基本');
   const p = await api().get_prefs();
+  favs = parseFavs(p.favs).filter(knownName);
+  buildCats(); showCat('基本');
   if (p.mdMode) $('mdMode').value = p.mdMode;
   if (p.draft) mf.value = p.draft;
   onChange(); mf.focus();
   window.__ready = true;
+  logMsg('起動が完了しました（部品 ' + ITEMS.length + '・公式 ' + FORMULAS.length + '）');
 }
 $('search').addEventListener('input', onSearch);
 window.addEventListener('pywebviewready', init);
