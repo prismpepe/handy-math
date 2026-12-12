@@ -52,12 +52,11 @@ select, input[type=text], input[type=number], textarea { background: var(--bg); 
 .item.formula .n { flex: none; width: 11em; }
 .none { color: var(--muted); padding: 12px 4px; }
 .hint { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0 0 10px; }
-#rhead { display: flex; align-items: center; gap: 10px; }
+#rhead { display: flex; align-items: flex-start; gap: 10px; }
+#howto { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.65; }
 #rhead .grow { flex: 1; }
 #codehead { display: flex; align-items: baseline; gap: 10px; }
 #codehead .sub { color: var(--muted); font-size: 13px; }
-#rhead h2 { margin: 0; font-size: 17px; }
-#rhead .sub { color: var(--muted); font-size: 13px; }
 math-field { display: block; width: 100%; flex: 1; min-height: 160px; font-size: 34px; padding: 14px 16px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); --caret-color: var(--accent); --selection-background-color: rgba(47,129,247,.3); --placeholder-color: #d29922; }
 math-field:focus-within { border-color: var(--accent); outline: none; }
 math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { display: none; }
@@ -65,11 +64,14 @@ math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { displ
 #warn.on { display: flex; }
 #status { font-size: 13px; color: var(--muted); padding: 4px 14px; border-top: 1px solid var(--border); min-height: 26px; }
 #status.warn { color: var(--warn); background: var(--warn-bg); font-weight: 600; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.grp2 { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 16px; flex: none; margin: 0 -16px -8px; border-top: 1px solid var(--border); background: var(--panel); }
+.grp2 { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
 .grp2 .gl { font-size: 12px; font-weight: 700; color: var(--muted); margin-right: 2px; }
 details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
-#codeView { width: 100%; height: 96px; font: 13px/1.5 Consolas, "BIZ UDGothic", monospace; margin-top: 4px; }
+#codeView { height: 110px; flex: none; margin: 0 -16px -12px; border: 0; border-top: 1px solid var(--border); border-radius: 0; font: 13px/1.45 Consolas, "BIZ UDGothic", monospace; resize: none; white-space: pre; }
+#vsplit { flex: none; height: 7px; margin: -4px 0; cursor: row-resize; position: relative; z-index: 5; touch-action: none; }
+#vsplit::after { content: ''; position: absolute; top: 3px; left: 0; right: 0; height: 1px; background: var(--border); }
+#vsplit:hover::after, #vsplit.drag::after { height: 3px; top: 2px; background: var(--accent); }
 /* 表で入れる */
 #tbl h2 { margin: 0 0 6px; font-size: 17px; }
 #tbl .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
@@ -109,12 +111,17 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
     </div>
   </div>
   <div id="right">
-    <div id="rhead"><h2>式</h2><span class="sub">式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</span>
+    <div id="rhead">
+      <ul id="howto">
+        <li>式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</li>
+        <li>打ち方: <b>/</b> で分数、<b>^</b> で上付き、<b>_</b> で下付き、<b>sqrt</b> で平方根、<b>pi</b> で π。</li>
+        <li>矢印キーで、式の中を動けます。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</li>
+      </ul>
       <span class="grow"></span><button id="btnLoad">TeX 読み込み</button><button id="btnClear">全部消す</button></div>
     <math-field id="mf" math-virtual-keyboard-policy="manual"></math-field>
     <div id="warn"><span id="warnText"></span><button id="btnNext">次の空欄へ</button></div>
-    <p class="hint" style="margin:0">打ち方: <b>/</b> で分数、<b>^</b> で上付き、<b>_</b> で下付き、<b>sqrt</b> で平方根、<b>pi</b> で π。矢印キーで、式の中を動けます。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</p>
-    <div class="bar">
+    <div id="vsplit" role="separator" aria-orientation="horizontal" title="ドラッグして、式とコード欄の高さを変えます（ダブルクリックで元の高さ）"></div>
+    <div class="bar" id="bar">
       <div class="grp2">
         <label>形: <select id="mdMode" title="Markdown に書く形（コピーも保存も、この形）">
           <option value="block">$$ … $$（独立した行）</option>
@@ -130,12 +137,13 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
       </div>
       <div class="grp2">
         <button id="btnSaveSvg" title="式を、パス（ベクター）の SVG で保存します。Word・PowerPoint・図形ソフトで使えます">SVG 保存</button>
-        <button id="btnSavePng">PNG 保存</button>
+      </div>
+      <div class="grp2">
         <label>PNG の倍率 <select id="pngScale"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
         <label title="PNG の背景を透明にします（スライドなどに重ねるとき）"><input type="checkbox" id="pngClear"> 背景を透明に</label>
+        <button id="btnSavePng">PNG 保存</button>
       </div>
     </div>
-    <div id="codehead"><b>TeX のコード</b><span class="sub">直接書き直すと、上の式に反映されます。式を直すと、ここも変わります。</span></div>
     <textarea id="codeView" spellcheck="false"></textarea>
   </div>
 </div>
@@ -344,6 +352,22 @@ $('dlgLoad').addEventListener('close', () => {
 $('btnClear').onclick = () => { mf.value = ''; onChange(); mf.focus(); status(''); };
 $('btnNext').onclick = nextPlaceholder;
 
+/* ---------- 式とコード欄の境界（ドラッグで高さを変える。値は覚える） ---------- */
+const DEF_CODE_H = 110;
+function setCodeH(h) {
+  const r = $('right'), max = Math.max(60, r.clientHeight - $('mf').getBoundingClientRect().top + r.getBoundingClientRect().top - $('vsplit').offsetHeight - 140 - ($('codeView').getBoundingClientRect().top - $('mf').getBoundingClientRect().bottom));
+  $('codeView').style.height = Math.min(Math.max(h, 50), Math.max(max, 50)) + 'px';
+}
+(() => {
+  const sp = $('vsplit');
+  const end = () => { if (!sp.classList.contains('drag')) return; sp.classList.remove('drag'); document.body.style.userSelect = ''; try { api().set_prefs({ codeH: Math.round($('codeView').getBoundingClientRect().height) }); } catch (x) { } };
+  sp.addEventListener('pointerdown', e => { try { sp.setPointerCapture(e.pointerId); } catch (x) { } sp.classList.add('drag'); document.body.style.userSelect = 'none'; });
+  sp.addEventListener('pointermove', e => { if (sp.classList.contains('drag')) setCodeH($('codeView').getBoundingClientRect().bottom - e.clientY - $('bar').offsetHeight); });
+  sp.addEventListener('pointerup', end); sp.addEventListener('pointercancel', end);
+  sp.addEventListener('dblclick', () => { setCodeH(DEF_CODE_H); try { api().set_prefs({ codeH: DEF_CODE_H }); } catch (x) { } });
+  window.addEventListener('resize', () => { if ($('codeView').style.height) setCodeH($('codeView').getBoundingClientRect().height); });
+})();
+
 /* ---------- 画像の書き出し（SVG・PNG） ---------- */
 // 画面の表示は KaTeX・MathLive、書き出しは MathJax（式をパスにした SVG を作れるため）。1 em = 20px で作る
 const EM_PX = 20;
@@ -487,6 +511,7 @@ async function init() {
   favs = parseFavs(p.favs).filter(knownName);
   buildCats(); showCat('基本');
   if (p.mdMode) $('mdMode').value = p.mdMode;
+  if (+p.codeH > 0) setCodeH(+p.codeH);
   if (p.draft) mf.value = p.draft;
   onChange(); mf.focus();
   window.__ready = true;

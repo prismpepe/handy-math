@@ -158,8 +158,8 @@ def drive():
     js("mf.focus(); mf.executeCommand('selectAll'); mf.insert('x^2', {format: 'latex'}); null"); settle()
     check("式を直すと、コード欄も変わる", js("document.getElementById('codeView').value"), "x^2")
     check("コード欄は、読み取り専用ではない", js("document.getElementById('codeView').readOnly"), False)
-    check("書き出しボタンの並び: 形 → Markdown 用にコピー → .md 保存 → TeX コードをコピー → TeX 保存 → SVG → PNG",
-          js("Array.from(document.querySelectorAll('.bar button, .bar select')).map(e => e.id)"), ['mdMode', 'btnCopyMd', 'btnSave', 'btnCopy', 'btnSaveTex', 'btnSaveSvg', 'btnSavePng', 'pngScale'])
+    check("書き出しボタンの並び: 形 → Markdown 用にコピー → .md 保存 → TeX コードをコピー → TeX 保存 → SVG → PNG の倍率 → 透明 → PNG",
+          js("Array.from(document.querySelectorAll('.bar button, .bar select')).map(e => e.id)"), ['mdMode', 'btnCopyMd', 'btnSave', 'btnCopy', 'btnSaveTex', 'btnSaveSvg', 'pngScale', 'btnSavePng'])
     check("青いボタンは、書き出しの欄に無い", js("document.querySelectorAll('.bar button.primary').length"), 0)
     check("「TeX 読み込み」と「全部消す」は、式の欄の右上にある", js("Array.from(document.querySelectorAll('#rhead button')).map(e => e.id)"), ['btnLoad', 'btnClear'])
     check("書き出しの欄に、見出し（Markdown Editor へ・TeX）は無い", js("document.querySelectorAll('.bar .gl').length"), 0)
@@ -239,6 +239,14 @@ def drive():
     # 部品・公式が、MathJax でも描ける（書き出しで失敗しない）
     js("window.__bad = null; (async () => { const bad = []; for (const it of ITEMS.concat(FORMULAS)) { try { await makeSvg(it.tex.split('□').join('x')); } catch (e) { bad.push(it.name + ': ' + (e.message || e)); } } window.__bad = bad; })(); null")
     check("部品・公式のすべてが、SVG にできる", [wait("window.__bad !== null", 120), js("window.__bad")], [True, []])
+    # コード欄の境界（ドラッグで高さを変える）
+    check("コード欄の上の説明文は無く、境界線（ドラッグ用）がある", js("[!!document.getElementById('vsplit'), !document.getElementById('codehead')]"), [True, True])
+    h0 = js("Math.round(document.getElementById('codeView').getBoundingClientRect().height)")
+    js("(() => { const s = document.getElementById('vsplit'), r = s.getBoundingClientRect(); const ev = (t, y) => s.dispatchEvent(new PointerEvent(t, {bubbles: true, clientX: r.left + 20, clientY: y, pointerId: 1})); ev('pointerdown', r.top + 3); ev('pointermove', r.top - 60); ev('pointerup', r.top - 60); })(); null"); time.sleep(.6)
+    h1 = js("Math.round(document.getElementById('codeView').getBoundingClientRect().height)")
+    check("境界を上へドラッグすると、コード欄が高くなり、高さが保存される", [h1 > h0, api.get_prefs().get('codeH') == h1], [True, True])
+    js("document.getElementById('vsplit').dispatchEvent(new MouseEvent('dblclick', {bubbles: true})); null"); time.sleep(.5)
+    check("ダブルクリックで、元の高さへ戻る", js("Math.round(document.getElementById('codeView').getBoundingClientRect().height)"), 110)
     # ログ
     def text():
         p = api.log_info()["path"]
