@@ -279,6 +279,16 @@ def drive():
     ptr('pointerdown', gl[0] - 24, gy); ptr('pointerup', gl[0] - 24, gy, 0); time.sleep(.2)
     lp = js("mf.position")
     check("分母の左の余白をクリックしても、分子へ飛ばない（分母の先頭へ）", [8 < lp, lp < direct], [True, True])
+    # 選んだ部分を入れる場所: □ が 2 つ以上のすべての部品で、どの番号を選んでも、その番号の □ に入る
+    js("window.__sel = null; (async () => { const bad = []; for (const it of ITEMS) { const total = (it.tex.match(/□/g) || []).length; if (total < 2) continue; for (const w of ['1', '2', '3', '4', 'last']) { mf.value = 'x+1'; mf.executeCommand('selectAll'); $('selTo').value = w; insertTex(it.tex); const n = w === 'last' ? total : Math.min(+w, total); let i = 0; const want = it.tex.replace(/□/g, () => { i++; return i === n ? 'X' : '\\\\placeholder{}'; }); const got = mf.value.replace('x+1', 'X'); if (got.replace(/\\s/g, '') !== want.replace(/\\s/g, '')) bad.push(it.name + ' ' + w + ': ' + got + ' / ' + want); } } $('selTo').value = '1'; window.__sel = bad; })(); null")
+    wait("window.__sel !== null", 60)
+    check("□ が 2 つ以上の全部品で、選んだ部分が、指定した番号の □ に入る", js("window.__sel"), [])
+    # 部品を入れた直後（空の □ が選ばれている状態）は、「選んだ部分」に数えない
+    clear(); item('n 乗根'); settle(); time.sleep(.4)
+    check("部品を入れた直後（空の □ が選ばれている）は、「選んだ部分を入れる場所」の案内を出さない", js("[document.getElementById('selInfo').hidden, hasSelection()]"), [True, False])
+    js("document.getElementById('selTo').value = '2'; null"); item('分数'); settle()
+    check("空の □ が選ばれているときは、番号に関係なく、□ をそのまま部品に置き換える（選んだ部分は無い）", js("mf.value.replace(/\\s/g, '')").count('placeholder') >= 3, True)
+    js("document.getElementById('selTo').value = '1'; null")
     # Esc で、式が TeX コードに変わらない
     clear(); js("mf.value = 'x^2+1'; mf.focus(); mf.position = 2; null"); settle(); time.sleep(.3)
     prevented = js("(() => { const ta = mf.shadowRoot.querySelector('textarea'); const e = new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true}); (ta || mf).dispatchEvent(e); return e.defaultPrevented; })()"); time.sleep(.3)

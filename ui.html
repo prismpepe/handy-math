@@ -309,7 +309,12 @@ function toMl(tex, hasSel, which) {                                  // 部品�
   let i = 0;
   return tex.replace(/□/g, () => { i++; return hasSel && i === target ? '#@' : '#?'; });
 }
-function hasSelection() { const r = mf.selection && mf.selection.ranges && mf.selection.ranges[0]; return !!r && r[0] !== r[1]; }
+function hasSelection() {                                            // 式の一部を選んでいるか。空の □（部品を入れた直後に選ばれている）は、「選んだ部分」に数えない
+  const r = mf.selection && mf.selection.ranges && mf.selection.ranges[0];
+  if (!r || r[0] === r[1]) return false;
+  let v = ''; try { v = mf.getValue(mf.selection, 'latex'); } catch (e) { }
+  return !/^(\s|\\placeholder(\{\})?)*$/.test(v);
+}
 function insertTex(tex) {
   mf.focus();
   const sel = hasSelection(), which = $('selTo').value, total = (tex.match(/□/g) || []).length;
