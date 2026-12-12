@@ -4,12 +4,14 @@ Windows 11 向けの、数式エディタです。**TeX を知らなくても**�
 
 Python と pywebview で作り、数式の組版は [KaTeX](https://katex.org/)（Microsoft Edge の WebView2 の中で動きます）。
 
-> 開発中の第 1 版（v0.1.0）です。
+![Handy Math の画面（部品と、解の公式）](docs/images/HandyMath-main.png)
+
+姉妹アプリ: [Handy Chart](https://github.com/prismpepe/handy-chart)（グラフ）・[Handy Diagram](https://github.com/prismpepe/handy-diagram)（図）。
 
 ## 主な機能
 
 - **式は、見た目のまま直接直す**: 右の式をクリックして、そのまま編集します（TeX のコードは、書かなくても済みます）。`/` で分数、`^` で上付き、`_` で下付き、`sqrt` で平方根、`pi` で π。
-- **日本語で探して入れる**: 「分数」「ルート」「総和」「積分」「アルファ」などで、部品を探せます。部品の絵（実際の見え方）を見て選べます。押すと、式のカーソルの位置へ入ります。式の一部を選んでから押すと、その部分が部品の中に入ります（例: `x+1` を選んで「平方根」）。
+- **日本語で探して入れる**: 「分数」「ルート」「総和」「積分」「アルファ」などで、部品を探せます。部品の絵（実際の見え方）を見て選べます。押すと、式のカーソルの位置へ入ります。式の一部を選んでから押すと、その部分が部品の中に入ります（例: `x+1` を選んで「平方根」）。分母など最後の □ に入れたいときは、Shift を押しながら押します。
 - **公式・例は、別のメニュー**: 解の公式・微分の定義・ベイズの定理・オイラーの公式など、完成した式を 38 個。入れたあとで、自由に直せます。
 - **表から作る**: 行列・拡大係数行列・連立方程式・場合分け・式の等号そろえは、表に書いて、式へ入れます。Excel の表も貼り付けられます。
 - **空欄（□）の入れ忘れを防ぐ**: 空欄が残っていると警告を出し、コピーと保存を止めます。「次の空欄へ」（Tab キーでも）で移れます。
@@ -19,9 +21,26 @@ Python と pywebview で作り、数式の組版は [KaTeX](https://katex.org/)�
 - **動作の記録（ログ）**: 起動・終了・エラーだけを `%APPDATA%\HandyMath\HandyMath.log` に残します（式の中身は書きません）。右上の「ⓘ」で、オン・オフと、ログの場所を開く操作ができます。
 - 元に戻す（Ctrl+Z）が、部品を入れたあとでも効きます。入力中の式は、次に起動したときも残ります。
 
+## ギャラリー
+
+画像をクリックすると大きく見られます。
+
+<table>
+<tr>
+<td align="center"><a href="docs/images/HandyMath-parts.png"><img src="docs/images/HandyMath-parts.png" width="300" alt="部品"></a><br>部品</td>
+<td align="center"><a href="docs/images/HandyMath-formulas.png"><img src="docs/images/HandyMath-formulas.png" width="300" alt="公式・例"></a><br>公式・例</td>
+<td align="center"><a href="docs/images/HandyMath-table.png"><img src="docs/images/HandyMath-table.png" width="300" alt="表から作る"></a><br>表から作る</td>
+</tr>
+<tr>
+<td align="center"><a href="docs/images/HandyMath-placeholder.png"><img src="docs/images/HandyMath-placeholder.png" width="300" alt="空欄の警告"></a><br>空欄の警告</td>
+<td align="center"><a href="docs/images/HandyMath-fav.png"><img src="docs/images/HandyMath-fav.png" width="300" alt="よく使う"></a><br>★ よく使う</td>
+<td></td>
+</tr>
+</table>
+
 ## 使う
 
-実行ファイル（`HandyMath.exe`）を起動します。インストールは不要です。動作環境は、Windows 11 と Microsoft Edge WebView2 ランタイムです。
+実行ファイル（`HandyMath.exe`）を起動します。インストールは不要です。使い方は、[取扱説明書](docs/取扱説明書.md)、変更点は[更新履歴](docs/更新履歴.md)、作りは[簡易仕様書](docs/簡易仕様書.md)を見てください。動作環境は、Windows 11 と Microsoft Edge WebView2 ランタイムです。
 
 ## 作る（開発者向け）
 
