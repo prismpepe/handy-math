@@ -66,6 +66,33 @@ try {
   await sleep(600);
   await shot('table');
 
+  // 4b. 表から作る（場合分け）。直前の式を消し、2 行だけ書く
+  await setTex('');
+  await cat('表から作る');
+  await ev(`document.querySelector('#tabs .tab[data-k="tbl:cases"]').click(); null`);
+  await sleep(500);
+  await ev(`document.getElementById('tblRows').value = 2; document.getElementById('tblRows').dispatchEvent(new Event('input')); document.getElementById('tblRows').dispatchEvent(new Event('change')); null`);
+  await sleep(400);
+  await ev(`[['x^2','x ≥ 0'],['-x','x < 0']].forEach((r, y) => r.forEach((v, x) => { const e = document.querySelector('#grid input[data-r="' + y + '"][data-c="' + x + '"]'); e.value = v; e.dispatchEvent(new Event('input')); })); null`);
+  await sleep(600);
+  await ev(`document.getElementById('tblInsert').click(); null`);
+  await sleep(600);
+  await ev('mf.blur(); null');
+  await sleep(400);
+  await shot('cases');
+
+  // 4c. 部品を探す（検索）
+  await cat('部品');
+  await ev(`document.getElementById('tabSearch').value = '積分'; onSearch(); null`);
+  await sleep(600);
+  await shot('search');
+  await ev(`document.getElementById('tabSearch').value = ''; onSearch(); null`);
+
+  // 4d. ギリシャ文字
+  await tab('ギリシャ文字');
+  await setTex(String.raw`\alpha + \beta = \gamma, \quad \Delta\theta = \omega t`);
+  await shot('greek');
+
   // 5. 空欄の警告と、選んだ部分を部品へ入れる
   await cat('部品');
   await tab('基本');

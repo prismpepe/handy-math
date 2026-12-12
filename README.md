@@ -27,14 +27,16 @@ Python と pywebview で作り、数式の組版は [KaTeX](https://katex.org/)�
 
 <table>
 <tr>
-<td align="center"><a href="docs/images/HandyMath-parts.png"><img src="docs/images/HandyMath-parts.png" width="300" alt="部品"></a><br>部品</td>
-<td align="center"><a href="docs/images/HandyMath-formulas.png"><img src="docs/images/HandyMath-formulas.png" width="300" alt="公式・例"></a><br>公式・例</td>
-<td align="center"><a href="docs/images/HandyMath-table.png"><img src="docs/images/HandyMath-table.png" width="300" alt="表から作る"></a><br>表から作る</td>
+<td align="center"><a href="docs/images/HandyMath-parts.png"><img src="docs/images/HandyMath-parts.png" width="230" alt="部品"></a><br>部品</td>
+<td align="center"><a href="docs/images/HandyMath-search.png"><img src="docs/images/HandyMath-search.png" width="230" alt="部品を探す"></a><br>部品を探す</td>
+<td align="center"><a href="docs/images/HandyMath-greek.png"><img src="docs/images/HandyMath-greek.png" width="230" alt="ギリシャ文字"></a><br>ギリシャ文字</td>
+<td align="center"><a href="docs/images/HandyMath-formulas.png"><img src="docs/images/HandyMath-formulas.png" width="230" alt="公式・例"></a><br>公式・例</td>
 </tr>
 <tr>
-<td align="center"><a href="docs/images/HandyMath-placeholder.png"><img src="docs/images/HandyMath-placeholder.png" width="300" alt="空欄の警告"></a><br>空欄の警告</td>
-<td align="center"><a href="docs/images/HandyMath-fav.png"><img src="docs/images/HandyMath-fav.png" width="300" alt="よく使う"></a><br>★ よく使う</td>
-<td></td>
+<td align="center"><a href="docs/images/HandyMath-table.png"><img src="docs/images/HandyMath-table.png" width="230" alt="表から作る（行列）"></a><br>表から作る（行列）</td>
+<td align="center"><a href="docs/images/HandyMath-cases.png"><img src="docs/images/HandyMath-cases.png" width="230" alt="表から作る（場合分け）"></a><br>表から作る（場合分け）</td>
+<td align="center"><a href="docs/images/HandyMath-placeholder.png"><img src="docs/images/HandyMath-placeholder.png" width="230" alt="空欄の警告"></a><br>空欄の警告</td>
+<td align="center"><a href="docs/images/HandyMath-fav.png"><img src="docs/images/HandyMath-fav.png" width="230" alt="★ よく使う"></a><br>★ よく使う</td>
 </tr>
 </table>
 
