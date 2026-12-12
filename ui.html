@@ -54,8 +54,6 @@ select, input[type=text], input[type=number], textarea { background: var(--bg); 
 .hint { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0 0 10px; }
 #rhead { display: flex; align-items: center; gap: 10px; }
 #howto { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.65; }
-#selInfo { background: var(--card); color: var(--fg); border-radius: 6px; padding: 6px 12px; font-size: 13px; }
-#selInfo[hidden] { display: none; }
 #rhead .grow { flex: 1; }
 #codehead { display: flex; align-items: baseline; gap: 10px; }
 #codehead .sub { color: var(--muted); font-size: 13px; }
@@ -118,12 +116,10 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
     <ul id="howto">
       <li>式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</li>
       <li>打ち方: <b>/</b> で分数、<b>^</b> で上付き、<b>_</b> で下付き、<b>sqrt</b> で平方根、<b>pi</b> で π。</li>
+      <li>式の一部を選んでから左の部品を押すと、選んだ部分が部品の中（分数なら分子、n 乗根ならルートの中）に入ります。分母など、最後の □ に入れたいときは、<b>Shift</b> を押しながら部品を押します。</li>
       <li>式の中は、<b>クリック</b>でカーソルを置き、<b>ドラッグ</b>か <b>Shift+クリック</b> で範囲を選べます（矢印キー、Shift+矢印キーでも動けます）。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</li>
     </ul>
     <div id="warn"><span id="warnText"></span><button id="btnNext">次の空欄へ</button></div>
-    <div id="selInfo" hidden>いま式の一部を選んでいます。左の部品を押すと、選んだ部分が部品の
-      <select id="selTo" title="部品に空欄（□）が複数あるとき、選んだ部分を入れる場所"><option value="1">1 番目</option><option value="2">2 番目</option><option value="3">3 番目</option><option value="4">4 番目</option><option value="last">最後</option></select>
-      の □ に入ります（例: 分数なら、1 番目＝分子、2 番目＝分母）。部品の □ の数より大きいときは、最後の □ に入ります。</div>
     <div id="vsplit" role="separator" aria-orientation="horizontal" title="ドラッグして、式とコード欄の高さを変えます（ダブルクリックで元の高さ）"></div>
     <div class="bar" id="bar">
       <div class="grp2">
@@ -242,7 +238,7 @@ function drawItems(list, q, formula, inFav) {
     try { render(f, it.tex, false); } catch (e) { f.textContent = it.tex; }
     const n = document.createElement('div'); n.className = 'n'; n.textContent = it.name;
     if (isF) b.append(n, f); else b.append(f, n);
-    b.onclick = () => insertTex(it.tex);
+    b.onclick = e => insertTex(it.tex, e.shiftKey ? 'last' : it.into);   // 選んだ部分は、既定では本体の □ へ。Shift を押していれば、最後の □ へ
     const st = document.createElement('button'); st.className = 'star'; st.dataset.name = it.name;
     st.onclick = e => { e.stopPropagation(); toggleFav(it.name); };
     w.append(b, st);
@@ -315,23 +311,19 @@ function hasSelection() {                                            // 式の�
   let v = ''; try { v = mf.getValue(mf.selection, 'latex'); } catch (e) { }
   return !/^(\s|\\placeholder(\{\})?)*$/.test(v);
 }
-function insertTex(tex) {
+function insertTex(tex, into) {
   mf.focus();
-  const sel = hasSelection(), which = $('selTo').value, total = (tex.match(/□/g) || []).length;
-  if (sel && total && which !== 'last' && +which > total) status('この部品の □ は ' + total + ' つなので、選んだ部分は最後の □ に入れました。');
-  mf.insert(toMl(tex, sel, which), { format: 'latex', selectionMode: 'placeholder', insertionMode: 'replaceSelection' });
+  mf.insert(toMl(tex, hasSelection(), into || 1), { format: 'latex', mode: 'math', selectionMode: 'placeholder', insertionMode: 'replaceSelection' });   // 直前が「日本語の文字」でも、部品は数式として入れる
   onChange();
 }
 function onChange() {
   const v = mf.value, n = phCount();
-  updateSelInfo();
   if (document.activeElement !== $('codeView')) $('codeView').value = v;   // コード欄を打っている最中は、書き換えない
   $('warn').classList.toggle('on', n > 0);
   $('warnText').textContent = '空欄（□）が ' + n + ' か所残っています。入力するか、消してください。';
   if (n === 0 && $('status').classList.contains('warn')) status('');
   clearTimeout(window._sv); window._sv = setTimeout(() => api().set_prefs({ draft: v.slice(0, 20000) }), 600);
 }
-function updateSelInfo() { $('selInfo').hidden = !hasSelection(); }
 // 部品のボタンを押しても、式の選択が外れないようにする（ボタンへ焦点が移らない）
 document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('#palette .item, #palette .star')) e.preventDefault(); });
 // MathLive 自身のクリック処理は、この画面では位置を動かせないため、位置の計算（getOffsetFromPoint）だけを使って、自前で処理する。
@@ -572,7 +564,6 @@ async function init() {
   mf = $('mf');
   await customElements.whenDefined('math-field');
   mf.addEventListener('input', onChange);
-  mf.addEventListener('selection-change', updateSelInfo); mf.addEventListener('input', updateSelInfo);
   setupMouse(); setupKeys();
   const d = await api().get_items(); ITEMS = d.items; FORMULAS = d.formulas; CATS = d.categories; FCATS = d.formula_categories; MKINDS = d.matrix_kinds;
   for (const [name, env] of Object.entries(MKINDS)) { const o = document.createElement('option'); o.value = env; o.textContent = name; $('tblOpt').appendChild(o); }

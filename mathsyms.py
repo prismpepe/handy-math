@@ -186,9 +186,19 @@ for _ch, _name, _kana in GREEK:
 CATEGORIES = ["基本", "総和・積分・極限", "括弧", "演算・関係", "関数", "集合・論理", "矢印", "装飾", "物理・単位", "ギリシャ文字"]
 
 
+# 式の一部を選んでから部品を押したとき、選んだ部分が入る □ の番号（1 から数える）。書いていない部品は、1 番目。
+# 「本体」にあたる所へ入れる（n 乗根ならルートの中、総和・積分なら、和や積分の対象）。
+SELECTION_SLOT = {
+    "n 乗根": 2,
+    "総和（シグマ）": 4, "総積（パイ）": 4,
+    "定積分": 3, "二重積分": 2, "周回積分": 2, "極限（リミット）": 3,
+    "最大・最小（max・min）": 2, "上限（sup）": 2, "log（対数）": 2,
+}
+
+
 def items():
-    """画面に渡す部品の一覧。{cat, name, kw, tex}。"""
-    return [{"cat": c, "name": n, "kw": k, "tex": t} for c, n, k, t in ITEMS]
+    """画面に渡す部品の一覧。{cat, name, kw, tex, into}。into は、選んだ部分が入る □ の番号。"""
+    return [{"cat": c, "name": n, "kw": k, "tex": t, "into": SELECTION_SLOT.get(n, 1)} for c, n, k, t in ITEMS]
 
 
 def formulas():
