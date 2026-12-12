@@ -52,8 +52,10 @@ select, input[type=text], input[type=number], textarea { background: var(--bg); 
 .item.formula .n { flex: none; width: 11em; }
 .none { color: var(--muted); padding: 12px 4px; }
 .hint { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0 0 10px; }
-#rhead { display: flex; align-items: flex-start; gap: 10px; }
+#rhead { display: flex; align-items: center; gap: 10px; }
 #howto { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+#selInfo { background: var(--card); color: var(--fg); border-radius: 6px; padding: 6px 12px; font-size: 13px; }
+#selInfo[hidden] { display: none; }
 #rhead .grow { flex: 1; }
 #codehead { display: flex; align-items: baseline; gap: 10px; }
 #codehead .sub { color: var(--muted); font-size: 13px; }
@@ -111,18 +113,17 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
     </div>
   </div>
   <div id="right">
-    <div id="rhead">
-      <ul id="howto">
-        <li>式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</li>
-        <li>打ち方: <b>/</b> で分数、<b>^</b> で上付き、<b>_</b> で下付き、<b>sqrt</b> で平方根、<b>pi</b> で π。</li>
-        <li>式の中は、<b>クリック</b>でカーソルを置けます。ドラッグか <b>Shift+クリック</b> で範囲を選べます（矢印キーでも動けます）。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</li>
-        <li id="selLi" hidden>いま式の一部を選んでいます。左の部品を押すと、選んだ部分が部品の
-          <select id="selTo" title="部品に空欄（□）が複数あるとき、選んだ部分を入れる場所"><option value="1">1 番目</option><option value="2">2 番目</option><option value="3">3 番目</option><option value="last">最後</option></select>
-          の □ に入ります（例: 分数なら、1 番目＝分子、2 番目＝分母）。</li>
-      </ul>
-      <span class="grow"></span><button id="btnLoad">TeX 読み込み</button><button id="btnClear">全部消す</button></div>
+    <div id="rhead"><span class="grow"></span><button id="btnLoad">TeX 読み込み</button><button id="btnClear">全部消す</button></div>
     <math-field id="mf" math-virtual-keyboard-policy="manual"></math-field>
+    <ul id="howto">
+      <li>式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</li>
+      <li>打ち方: <b>/</b> で分数、<b>^</b> で上付き、<b>_</b> で下付き、<b>sqrt</b> で平方根、<b>pi</b> で π。</li>
+      <li>式の中は、<b>クリック</b>でカーソルを置き、<b>ドラッグ</b>か <b>Shift+クリック</b> で範囲を選べます（矢印キー、Shift+矢印キーでも動けます）。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</li>
+    </ul>
     <div id="warn"><span id="warnText"></span><button id="btnNext">次の空欄へ</button></div>
+    <div id="selInfo" hidden>いま式の一部を選んでいます。左の部品を押すと、選んだ部分が部品の
+      <select id="selTo" title="部品に空欄（□）が複数あるとき、選んだ部分を入れる場所"><option value="1">1 番目</option><option value="2">2 番目</option><option value="3">3 番目</option><option value="last">最後</option></select>
+      の □ に入ります（例: 分数なら、1 番目＝分子、2 番目＝分母）。</div>
     <div id="vsplit" role="separator" aria-orientation="horizontal" title="ドラッグして、式とコード欄の高さを変えます（ダブルクリックで元の高さ）"></div>
     <div class="bar" id="bar">
       <div class="grp2">
@@ -323,9 +324,39 @@ function onChange() {
   if (n === 0 && $('status').classList.contains('warn')) status('');
   clearTimeout(window._sv); window._sv = setTimeout(() => api().set_prefs({ draft: v.slice(0, 20000) }), 600);
 }
-function updateSelInfo() { $('selLi').hidden = !hasSelection(); }
+function updateSelInfo() { $('selInfo').hidden = !hasSelection(); }
 // 部品のボタンを押しても、式の選択が外れないようにする（ボタンへ焦点が移らない）
 document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('#palette .item, #palette .star')) e.preventDefault(); });
+// MathLive 自身のクリック処理は、この画面では位置を動かせないため、位置の計算（getOffsetFromPoint）だけを使って、自前で処理する。
+function setupMouse() {
+  let anchor = null, startX = 0;
+  const off = (e, bias) => mf.getOffsetFromPoint(e.clientX, e.clientY, { bias });
+  mf.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const o = off(e, 0); if (o < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    mf.focus();
+    if (e.shiftKey) { const a = mf.selection.ranges[0][0] === mf.position ? mf.selection.ranges[0][1] : mf.selection.ranges[0][0]; anchor = a; }
+    else { anchor = o; }
+    startX = e.clientX;
+    try { mf.setPointerCapture(e.pointerId); } catch (x) { }
+    if (e.shiftKey) mf.selection = { ranges: [[Math.min(anchor, o), Math.max(anchor, o)]], direction: o < anchor ? 'backward' : 'forward' };
+    else mf.position = o;
+  }, true);
+  mf.addEventListener('pointermove', e => {
+    if (anchor === null || !(e.buttons & 1)) return;
+    const o = off(e, e.clientX < startX ? -1 : 1);
+    if (o === anchor) { mf.position = o; return; }
+    mf.selection = { ranges: [[Math.min(anchor, o), Math.max(anchor, o)]], direction: o < anchor ? 'backward' : 'forward' };
+  }, true);
+  const end = e => { if (anchor !== null) { anchor = null; try { mf.releasePointerCapture(e.pointerId); } catch (x) { } } };
+  mf.addEventListener('pointerup', end, true); mf.addEventListener('pointercancel', end, true);
+}
+
+// Esc は、MathLive では「式の一部を TeX コードに変える」操作になり、意図しない変更になるので、無効にする
+function setupKeys() {
+  mf.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } }, true);
+}
 function nextPlaceholder() { mf.focus(); mf.executeCommand('moveToNextPlaceholder'); }
 
 /* ---------- 出力 ---------- */
@@ -515,6 +546,7 @@ async function init() {
   await customElements.whenDefined('math-field');
   mf.addEventListener('input', onChange);
   mf.addEventListener('selection-change', updateSelInfo); mf.addEventListener('input', updateSelInfo);
+  setupMouse(); setupKeys();
   const d = await api().get_items(); ITEMS = d.items; FORMULAS = d.formulas; CATS = d.categories; FCATS = d.formula_categories; MKINDS = d.matrix_kinds;
   for (const [name, env] of Object.entries(MKINDS)) { const o = document.createElement('option'); o.value = env; o.textContent = name; $('tblOpt').appendChild(o); }
   const p = await api().get_prefs();

@@ -127,14 +127,14 @@ def drive():
     item('平方根（ルート）')
     check("選んでいた部分が、部品の中に入る", val(), r"\sqrt{x+1}")
     clear(); js("mf.value = 'x+1'; mf.executeCommand('selectAll'); null"); settle(); time.sleep(.4)
-    check("式の一部を選ぶと、「選んだ部分を入れる場所」の案内が出る", js("[!document.getElementById('selLi').hidden, document.getElementById('selTo').value]"), [True, "1"])
+    check("式の一部を選ぶと、「選んだ部分を入れる場所」の案内が出る", js("[!document.getElementById('selInfo').hidden, document.getElementById('selTo').value]"), [True, "1"])
     js("var s = document.getElementById('selTo'); s.value = '2'; null"); item('分数')
     check("入れる場所を「2 番目」にすると、分母に入る", val(), r"\frac{\placeholder{}}{x+1}")
     clear(); js("mf.value = 'x+1'; mf.executeCommand('selectAll'); document.getElementById('selTo').value = 'last'; null"); settle(); item('分数')
     check("入れる場所を「最後」にしても、分母に入る", val(), r"\frac{\placeholder{}}{x+1}")
     js("document.getElementById('selTo').value = '1'; null")
     clear(); settle(); time.sleep(.4)
-    check("何も選んでいなければ、案内は出ない", js("document.getElementById('selLi').hidden"), True)
+    check("何も選んでいなければ、案内は出ない", js("document.getElementById('selInfo').hidden"), True)
     ev = js("(() => { const it = document.querySelector('#items .item'); const e = new MouseEvent('mousedown', {bubbles: true, cancelable: true}); it.dispatchEvent(e); return e.defaultPrevented; })()")
     check("部品のボタンを押しても、式から焦点が外れない（選択が残る）", ev, True)
     # 検索
@@ -250,6 +250,25 @@ def drive():
     # 部品・公式が、MathJax でも描ける（書き出しで失敗しない）
     js("window.__bad = null; (async () => { const bad = []; for (const it of ITEMS.concat(FORMULAS)) { try { await makeSvg(it.tex.split('□').join('x')); } catch (e) { bad.push(it.name + ': ' + (e.message || e)); } } window.__bad = bad; })(); null")
     check("部品・公式のすべてが、SVG にできる", [wait("window.__bad !== null", 120), js("window.__bad")], [True, []])
+    # マウスで、位置の指定と範囲の選択
+    clear(); js("mf.value = 'x+y+z+w'; mf.focus(); null"); settle(); time.sleep(.3)
+    pts = js("(() => { const root = mf.shadowRoot, r = root.querySelector('.ML__latex').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + r.height / 2), Math.round(r.width)]; })()")
+    def ptr(t_, x, y, buttons=1, shift='false'):
+        js("mf.dispatchEvent(new PointerEvent('%s', {bubbles: true, cancelable: true, composed: true, clientX: %d, clientY: %d, button: 0, buttons: %d, shiftKey: %s, pointerId: 77, isPrimary: true, pointerType: 'mouse'})); null" % (t_, x, y, buttons, shift))
+    L, Y, Wd = pts
+    ptr('pointerdown', L + int(Wd * 0.45), Y); ptr('pointerup', L + int(Wd * 0.45), Y, 0); time.sleep(.2)
+    p1 = js("mf.position")
+    check("クリックで、カーソルが式の途中へ移る（末尾でも先頭でもない）", 0 < p1 < 7, True)
+    ptr('pointerdown', L + int(Wd * 0.2), Y); ptr('pointermove', L + int(Wd * 0.7), Y); ptr('pointerup', L + int(Wd * 0.7), Y, 0); time.sleep(.2)
+    rng = js("mf.selection.ranges[0]")
+    check("ドラッグで、範囲を選べる", rng[1] > rng[0], True)
+    ptr('pointerdown', L + int(Wd * 0.95), Y, 1, 'true'); ptr('pointerup', L + int(Wd * 0.95), Y, 0, 'true'); time.sleep(.2)
+    rng2 = js("mf.selection.ranges[0]")
+    check("Shift+クリックで、範囲を広げられる", [rng2[0] == rng[0] or rng2[0] == rng[1], rng2[1] > rng[1]], [True, True])
+    # Esc で、式が TeX コードに変わらない
+    clear(); js("mf.value = 'x^2+1'; mf.focus(); mf.position = 2; null"); settle(); time.sleep(.3)
+    prevented = js("(() => { const ta = mf.shadowRoot.querySelector('textarea'); const e = new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true}); (ta || mf).dispatchEvent(e); return e.defaultPrevented; })()"); time.sleep(.3)
+    check("Esc を押しても、式は変わらない（TeX コード化しない）", [js("mf.value"), prevented], ['x^2+1', True])
     # コード欄の境界（ドラッグで高さを変える）
     check("コード欄の上の説明文は無く、境界線（ドラッグ用）がある", js("[!!document.getElementById('vsplit'), !document.getElementById('codehead')]"), [True, True])
     h0 = js("Math.round(document.getElementById('codeView').getBoundingClientRect().height)")
