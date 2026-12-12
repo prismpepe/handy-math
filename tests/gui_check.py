@@ -265,6 +265,18 @@ def drive():
     ptr('pointerdown', L + int(Wd * 0.95), Y, 1, 'true'); ptr('pointerup', L + int(Wd * 0.95), Y, 0, 'true'); time.sleep(.2)
     rng2 = js("mf.selection.ranges[0]")
     check("Shift+クリックで、範囲を広げられる", [rng2[0] == rng[0] or rng2[0] == rng[1], rng2[1] > rng[1]], [True, True])
+    # 分数の、短い分母の右の余白をクリックしても、分子へ飛ばない
+    clear(); js("mf.value = '\\\\frac{abcdefgh}{2a}'; mf.focus(); null"); settle(); time.sleep(.4)
+    gl = js("(() => { const g = Array.from(mf.shadowRoot.querySelectorAll('.ML__latex span')).filter(e => e.children.length === 0 && e.textContent === 'a'); const r = g[0].getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; })()")
+    gy = (gl[1] + gl[3]) // 2
+    ptr('pointerdown', gl[2] - 2, gy); ptr('pointerup', gl[2] - 2, gy, 0); time.sleep(.2)
+    direct = js("mf.position")
+    ptr('pointerdown', gl[2] + 25, gy); ptr('pointerup', gl[2] + 25, gy, 0); time.sleep(.2)
+    blank = js("mf.position")
+    check("分母の右の余白をクリックすると、分母の末尾へ移る（分子へ飛ばない）", [blank == direct, blank > 8], [True, True])
+    ptr('pointerdown', gl[0] - 24, gy); ptr('pointerup', gl[0] - 24, gy, 0); time.sleep(.2)
+    lp = js("mf.position")
+    check("分母の左の余白をクリックしても、分子へ飛ばない（分母の先頭へ）", [8 < lp, lp < direct], [True, True])
     # Esc で、式が TeX コードに変わらない
     clear(); js("mf.value = 'x^2+1'; mf.focus(); mf.position = 2; null"); settle(); time.sleep(.3)
     prevented = js("(() => { const ta = mf.shadowRoot.querySelector('textarea'); const e = new KeyboardEvent('keydown', {key: 'Escape', code: 'Escape', bubbles: true, cancelable: true, composed: true}); (ta || mf).dispatchEvent(e); return e.defaultPrevented; })()"); time.sleep(.3)
