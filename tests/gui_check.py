@@ -82,7 +82,7 @@ def drive():
     check("式の編集欄（MathLive）が使える", wait("typeof mf.value === 'string' && typeof mf.insert === 'function'"), True)
     js("window.__copied = []; pywebview.api.copy_text = async t => { window.__copied.push(t); return true; }; null")
     check("ヘッダー: カテゴリーのタブ → 検索欄 → ⓘ の順（Chart・Diagram と同じ並び）", js("Array.from(document.getElementById('toolbar').children).map(e => e.id || e.tagName)"), ['cats', 'tabSearch', 'SPAN', 'btnAbout', 'tabs'])
-    check("ヘッダー: カテゴリーのタブは 4 つ", js("Array.from(document.querySelectorAll('#cats .cat')).map(b => b.dataset.g)"), ['★ よく使う', '部品', '公式・例', '表から作る'])
+    check("ヘッダー: カテゴリーのタブは 4 つ（「★ よく使う」は最後）", js("Array.from(document.querySelectorAll('#cats .cat')).map(b => b.dataset.g)"), ['部品', '公式・例', '表から作る', '★ よく使う'])
     check("ヘッダー: 下の枠には、選んだカテゴリーの中身だけが並ぶ", js("Array.from(document.querySelectorAll('#tabs .grp:not([hidden]) .tab')).map(b => b.textContent).slice(0, 3)"), ['基本', '総和・積分・極限', '括弧'])
     check("ヘッダー: 画面内にタイトル行（Handy Math の見出し）は無い", js("document.querySelectorAll('#toolbar h1').length"), 0)
     check("ヘッダー: 検索欄の幅は、Chart・Diagram と同じ 130px", js("Math.round(document.getElementById('tabSearch').getBoundingClientRect().width)"), 130)

@@ -176,7 +176,7 @@ const lastInGroup = {};
 function groupOf(key) { return key === 'fav' ? FAVG : key.startsWith('f:') ? G_FORM : key.startsWith('tbl:') ? G_TBL : G_PART; }
 function buildCats() {
   const box = $('cats'), tabs = $('tabs'); box.textContent = ''; tabs.textContent = '';
-  const groups = [[FAVG, []], [G_PART, CATS.map(c => [c, c])], [G_FORM, FCATS.map(c => ['f:' + c, c])], [G_TBL, Object.keys(TABLES).map(k => ['tbl:' + k, TABLES[k].label])]];
+  const groups = [[G_PART, CATS.map(c => [c, c])], [G_FORM, FCATS.map(c => ['f:' + c, c])], [G_TBL, Object.keys(TABLES).map(k => ['tbl:' + k, TABLES[k].label])], [FAVG, []]];   // 「よく使う」は最後（Chart・Diagram と同じ）
   for (const [name, subs] of groups) {
     const c = document.createElement('button'); c.className = 'cat'; c.textContent = name; c.dataset.g = name;
     if (name === FAVG) c.dataset.k = 'fav';
