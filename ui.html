@@ -5,73 +5,82 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__APP_NAME__ v__APP_VERSION__</title>
 <style>
-:root { --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --border: #d0d7de; --panel: #f6f8fa; --accent: #1f6feb; --accent-fg: #fff; --warn: #9a6700; --warn-bg: #fff8c5; --danger: #cf222e; --ph: #d29922; }
+:root { --bg: #ffffff; --fg: #1f2328; --muted: #4b535c; --border: #afb8c1; --panel: #f6f8fa; --card: #eef2f6; --accent: #1f6feb; --accent-fg: #fff; --warn: #7d4e00; --warn-bg: #fff1b8; --danger: #cf222e; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --border: #30363d; --panel: #161b22; --accent: #2f81f7; --warn: #e3b341; --warn-bg: #3a2f10; --danger: #ff7b72; --ph: #e3b341; }
+  :root { --bg: #0d1117; --fg: #f0f6fc; --muted: #b1bac4; --border: #4c555f; --panel: #161b22; --card: #1f2630; --accent: #2f81f7; --warn: #f2cc60; --warn-bg: #4a3a0b; --danger: #ff7b72; }
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--fg); font: 14px/1.5 "Yu Gothic UI", "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.5 "Yu Gothic UI", "Segoe UI", sans-serif; display: flex; flex-direction: column; }
 button, select, input, textarea { font: inherit; color: var(--fg); }
 button { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
 button:hover { border-color: var(--accent); }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
 select, input[type=text], input[type=number], textarea { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
-#toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 6px; padding: 10px 12px 0; border-bottom: 1px solid var(--border); background: var(--panel); }
-#cats { display: flex; flex-wrap: wrap; gap: 4px 3px; flex: 1 1 100%; order: 9; background: var(--bg); border: 1px solid var(--border); border-radius: 0 8px 0 0; padding: 6px 8px; margin-top: 6px; }
-#cats .cat { border: 1px solid var(--border); border-radius: 6px; padding: 3px 12px; font-weight: 600; color: var(--muted); }
+#toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px 0; background: var(--panel); border-bottom: 1px solid var(--border); }
+h1 { margin: 0 8px 0 0; font-size: 18px; }
+#search { width: 320px; padding: 4px 12px; border-radius: 16px; }
+#btnAbout { margin-left: auto; }
+#cats { flex: 1 1 100%; display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; padding: 6px 0 8px; }
+#cats .gl { font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; }
+#cats .grp { display: flex; flex-wrap: wrap; gap: 4px; }
+#cats .cat { border: 1px solid var(--border); border-radius: 6px; padding: 2px 11px; font-weight: 600; color: var(--muted); background: var(--bg); }
 #cats .cat:hover { color: var(--fg); }
 #cats .cat.on { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
-#cats .cat.tbl { border-style: dashed; }
-h1 { margin: 0 8px 6px 0; font-size: 18px; }
-#search { width: 260px; padding: 4px 12px; border-radius: 16px; margin-bottom: 6px; }
-#btnAbout { margin: 0 0 6px auto; }
 #main { flex: 1; min-height: 0; display: flex; }
-#left { flex: none; width: 460px; min-width: 300px; border-right: 1px solid var(--border); padding: 10px 12px; overflow: auto; }
-#right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-#items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.item { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; padding: 6px 4px; min-height: 62px; text-align: center; background: var(--bg); }
-.item .f { min-height: 30px; display: flex; align-items: center; justify-content: center; max-width: 100%; overflow: hidden; font-size: 15px; }
-.item .n { font-size: 12px; color: var(--muted); line-height: 1.25; }
-.item:hover .n { color: var(--fg); }
+#left { flex: none; width: 500px; min-width: 320px; border-right: 1px solid var(--border); padding: 10px 12px; overflow: auto; }
+#right { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 12px 16px; gap: 8px; }
+#items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.item { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; padding: 8px 4px; min-height: 84px; background: var(--card); border-color: var(--border); }
+.item .f { min-height: 40px; display: flex; align-items: center; justify-content: center; max-width: 100%; overflow: hidden; font-size: 21px; color: var(--fg); }
+.item .n { font-size: 14px; color: var(--fg); line-height: 1.3; font-weight: 600; }
+.item.formula { grid-column: span 3; flex-direction: row; justify-content: flex-start; gap: 14px; padding: 8px 12px; min-height: 64px; text-align: left; }
+.item.formula .f { flex: 1; justify-content: flex-start; font-size: 19px; overflow-x: auto; }
+.item.formula .n { flex: none; width: 11em; }
 .none { color: var(--muted); padding: 12px 4px; }
-.hint { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 0 8px; }
-#preview { flex: 1; min-height: 120px; overflow: auto; padding: 18px 24px; display: flex; align-items: center; justify-content: center; font-size: 1.35em; }
-#preview .katex-display { margin: 0; }
-#preview .empty { color: var(--muted); font-size: 14px; }
-#err { color: var(--danger); font-size: 13px; padding: 0 14px 6px; min-height: 1.5em; white-space: pre-wrap; }
-#codewrap { border-top: 1px solid var(--border); padding: 8px 12px; background: var(--panel); }
-#code { width: 100%; height: 150px; resize: vertical; font: 14px/1.5 Consolas, "BIZ UDGothic", monospace; }
-.codebar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
-.codebar .grow { flex: 1; }
-#status { font-size: 12px; color: var(--muted); padding: 4px 12px; border-top: 1px solid var(--border); min-height: 24px; }
-#status.warn { color: var(--warn); background: var(--warn-bg); }
+.hint { color: var(--muted); font-size: 14px; line-height: 1.65; margin: 0 0 10px; }
+#rhead { display: flex; align-items: baseline; gap: 10px; }
+#rhead h2 { margin: 0; font-size: 17px; }
+#rhead .sub { color: var(--muted); font-size: 13px; }
+math-field { display: block; width: 100%; flex: 1; min-height: 160px; font-size: 34px; padding: 14px 16px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); --caret-color: var(--accent); --selection-background-color: rgba(47,129,247,.3); --placeholder-color: #d29922; }
+math-field:focus-within { border-color: var(--accent); outline: none; }
+math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { display: none; }
+#warn { display: none; align-items: center; gap: 10px; background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 6px 12px; font-weight: 600; }
+#warn.on { display: flex; }
+#status { font-size: 13px; color: var(--muted); padding: 4px 14px; border-top: 1px solid var(--border); min-height: 26px; }
+#status.warn { color: var(--warn); background: var(--warn-bg); font-weight: 600; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.grp2 { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+.grp2 .gl { font-size: 12px; font-weight: 700; color: var(--muted); margin-right: 2px; }
+details summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+#codeView { width: 100%; height: 70px; font: 13px/1.5 Consolas, "BIZ UDGothic", monospace; margin-top: 4px; }
 /* 表で入れる */
 #tbl h2 { margin: 0 0 6px; font-size: 17px; }
 #tbl .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
 #tbl .row label { display: flex; align-items: center; gap: 4px; }
 #grid { border-collapse: collapse; margin: 6px 0; }
-#grid th { font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 4px; text-align: center; }
+#grid th { font-size: 13px; font-weight: 600; color: var(--muted); padding: 2px 4px; text-align: center; }
 #grid td { padding: 0; }
-#grid input { width: 74px; border-radius: 0; margin: -1px 0 0 -1px; font: 14px Consolas, "BIZ UDGothic", monospace; }
-#grid.wide input { width: 150px; }
-#tblPrev { border: 1px solid var(--border); border-radius: 6px; padding: 8px; min-height: 60px; overflow: auto; display: flex; align-items: center; justify-content: center; margin: 6px 0; }
+#grid input { width: 78px; border-radius: 0; margin: -1px 0 0 -1px; font: 15px Consolas, "BIZ UDGothic", monospace; }
+#grid.wide input { width: 160px; }
+#tblPrev { border: 1px solid var(--border); border-radius: 6px; padding: 8px; min-height: 60px; overflow: auto; display: flex; align-items: center; justify-content: center; margin: 6px 0; font-size: 1.15em; }
 dialog { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); max-width: 640px; }
 dialog::backdrop { background: rgba(0,0,0,.35); }
 dialog pre { white-space: pre-wrap; font-size: 12px; max-height: 50vh; overflow: auto; }
+dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
 </style>
 </head>
 <body>
 <div id="toolbar">
   <h1>__APP_NAME__</h1>
-  <input id="search" type="text" placeholder="数式の部品を探す（例: 分数・ルート・アルファ）" autocomplete="off">
+  <input id="search" type="text" placeholder="部品や公式を探す（例: 分数・ルート・解の公式）" autocomplete="off">
   <button id="btnAbout" title="このアプリについて">ⓘ</button>
   <div id="cats"></div>
 </div>
 <div id="main">
   <div id="left">
     <div id="palette">
-      <p class="hint" id="palHint">部品を押すと、右の入力欄へ入ります。<b>□</b> の所は、<b>Tab</b> キーで次へ移って打ち込めます。文字を選んでから押すと、その文字が最初の □ に入ります。</p>
+      <p class="hint" id="palHint"></p>
       <div id="items"></div>
     </div>
     <div id="tbl" hidden>
@@ -84,36 +93,42 @@ dialog pre { white-space: pre-wrap; font-size: 12px; max-height: 50vh; overflow:
       </div>
       <table id="grid"></table>
       <div id="tblPrev"></div>
-      <div class="row"><button id="tblInsert" class="primary">この式を入力欄へ入れる</button><button id="tblClear">表を空にする</button></div>
-      <p class="hint">Excel などで選んだ表を、左上のセルへ貼り付けられます（Ctrl+V）。空のセルは □ になります。</p>
+      <div class="row"><button id="tblInsert" class="primary">この式を、右の式へ入れる</button><button id="tblClear">表を空にする</button></div>
+      <p class="hint">Excel などで選んだ表は、左上のセルへ貼り付けられます（Ctrl+V）。空のセルは、空欄（□）になります。</p>
     </div>
   </div>
   <div id="right">
-    <div id="preview"><span class="empty">ここに、数式が表示されます</span></div>
-    <div id="err"></div>
-    <div id="codewrap">
-      <textarea id="code" spellcheck="false" placeholder="ここに TeX のコードが入ります。直接書いても、左の部品から入れてもかまいません。"></textarea>
-      <div class="codebar">
-        <button id="btnCopy" class="primary" title="TeX のコードを、そのままコピーします">TeX をコピー</button>
-        <select id="mdMode" title="Markdown に貼る形">
-          <option value="block">Markdown: $$ … $$（独立した行）</option>
-          <option value="inline">Markdown: $…$（文中）</option>
-          <option value="fence">Markdown: ```math</option>
-        </select>
-        <button id="btnCopyMd">Markdown 用にコピー</button>
+    <div id="rhead"><h2>式</h2><span class="sub">式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</span></div>
+    <math-field id="mf" math-virtual-keyboard-policy="manual"></math-field>
+    <div id="warn"><span id="warnText"></span><button id="btnNext">次の空欄へ</button></div>
+    <p class="hint" style="margin:0">打ち方: <b>/</b> で分数、<b>^</b> で上付き、<b>_</b> で下付き、<b>sqrt</b> で平方根、<b>pi</b> で π。矢印キーで、式の中を動けます。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</p>
+    <div class="bar">
+      <div class="grp2"><span class="gl">Markdown Editor へ</span>
+        <button id="btnCopyMd" class="primary">Markdown 用にコピー</button>
+        <label>形: <select id="mdMode" title="Markdown に書く形（コピーも保存も、この形）">
+          <option value="block">$$ … $$（独立した行）</option>
+          <option value="inline">$…$（文中）</option>
+          <option value="fence">```math</option>
+        </select></label>
         <button id="btnSave">.md 保存</button>
-        <button id="btnLoad">読み込む</button>
-        <span class="grow"></span>
-        <button id="btnClear">全部消す</button>
       </div>
+      <div class="grp2"><span class="gl">TeX</span>
+        <button id="btnCopy">TeX コードをコピー</button>
+        <button id="btnLoad">TeX から読み込む…</button>
+      </div>
+      <button id="btnClear">全部消す</button>
     </div>
+    <details><summary>TeX のコードを見る（確認用）</summary><textarea id="codeView" readonly></textarea></details>
   </div>
 </div>
 <div id="status"></div>
+<dialog id="dlgLoad"><h2>TeX から読み込む</h2><p class="hint">TeX で書いた式を貼り付けてください（<code>$$ … $$</code> や <code>```math</code> で囲んであっても読めます）。</p>
+  <textarea id="loadText" spellcheck="false"></textarea>
+  <form method="dialog" style="margin-top:8px"><button value="ok" class="primary" id="loadOk">読み込む</button> <button value="cancel">やめる</button></form></dialog>
 <dialog id="dlgAbout"><h2 id="aboutTitle"></h2><p id="aboutRepo"></p><pre id="aboutNotices"></pre><form method="dialog"><button>閉じる</button></form></dialog>
 <script>
 const PH = '□';
-let katex = null, ITEMS = [], CATS = [], MKINDS = {}, curCat = '基本';
+let katex = null, mf = null, ITEMS = [], FORMULAS = [], CATS = [], FCATS = [], MKINDS = {}, curCat = '基本';
 const $ = id => document.getElementById(id);
 const api = () => pywebview.api;
 
@@ -126,116 +141,113 @@ const TABLES = {
 };
 let tblKind = 'matrix';
 
+/* ---------- 表示 ---------- */
 function texPrev(t) {                                                // □ は、描くときだけ \square にする（\text の中は、$ で数式に切り替える）
   t = t.replace(/\\text\{([^{}]*)\}/g, (m, a) => '\\text{' + a.split(PH).join('$\\square$') + '}');
   return t.split(PH).join('\\square ');
 }
-function render(el, tex, display) {
-  katex.render(texPrev(tex), el, { displayMode: !!display, throwOnError: true, strict: 'ignore', trust: false, output: 'html' });
-}
+function render(el, tex, display) { katex.render(texPrev(tex), el, { displayMode: !!display, throwOnError: true, strict: 'ignore', trust: false, output: 'html' }); }
 function status(msg, warn) { const s = $('status'); s.textContent = msg || ''; s.className = warn ? 'warn' : ''; }
 
-/* ---------- 部品の一覧 ---------- */
+/* ---------- 一覧（部品・公式・表） ---------- */
 function buildCats() {
   const box = $('cats'); box.textContent = '';
-  const add = (key, label, cls) => {
-    const b = document.createElement('button'); b.className = 'cat ' + (cls || ''); b.textContent = label; b.dataset.k = key;
-    b.onclick = () => { $('search').value = ''; showCat(key); }; box.appendChild(b);
+  const row = (label, list) => {
+    const l = document.createElement('div'); l.className = 'gl'; l.textContent = label;
+    const g = document.createElement('div'); g.className = 'grp';
+    list.forEach(([key, text]) => { const b = document.createElement('button'); b.className = 'cat'; b.textContent = text; b.dataset.k = key;
+      b.onclick = () => { $('search').value = ''; showCat(key); }; g.appendChild(b); });
+    box.append(l, g);
   };
-  CATS.forEach(c => add(c, c));
-  Object.keys(TABLES).forEach(k => add('tbl:' + k, TABLES[k].label, 'tbl'));
+  row('部品', CATS.map(c => [c, c]));
+  row('公式・例', FCATS.map(c => ['f:' + c, c]));
+  row('表から作る', Object.keys(TABLES).map(k => ['tbl:' + k, TABLES[k].label]));
 }
 function markCat(key) { document.querySelectorAll('#cats .cat').forEach(b => b.classList.toggle('on', b.dataset.k === key)); }
 function showCat(key) {
   curCat = key; markCat(key);
   if (key.startsWith('tbl:')) { showTable(key.slice(4)); return; }
   $('tbl').hidden = true; $('palette').hidden = false;
-  drawItems(ITEMS.filter(i => i.cat === key), '');
+  if (key.startsWith('f:')) {
+    $('palHint').textContent = '完成した式の例です。押すと、右の式へ入ります。入れたあとで、数字や文字を自由に直せます。';
+    drawItems(FORMULAS.filter(i => 'f:' + i.cat === key), '', true);
+  } else {
+    $('palHint').textContent = '部品を押すと、右の式のカーソルの位置へ入ります。入った □ の所をクリックして、中身を入力してください。式の一部を選んでから押すと、選んだ部分が部品の中に入ります。';
+    drawItems(ITEMS.filter(i => i.cat === key), '', false);
+  }
 }
-function drawItems(list, q) {
+function drawItems(list, q, formula) {
   const box = $('items'); box.textContent = '';
-  if (!list.length) { const d = document.createElement('div'); d.className = 'none'; d.textContent = '「' + q + '」に合う部品はありません。別の言い方（例: 「ルート」→「平方根」）でお試しください。'; box.appendChild(d); return; }
+  if (!list.length) { const d = document.createElement('div'); d.className = 'none'; d.style.gridColumn = 'span 3'; d.textContent = '「' + q + '」に合う部品・公式はありません。別の言い方（例: 「ルート」→「平方根」）でお試しください。'; box.appendChild(d); return; }
   for (const it of list) {
-    const b = document.createElement('button'); b.className = 'item'; b.title = it.tex;
+    const isF = formula || FORMULAS.includes(it);
+    const b = document.createElement('button'); b.className = 'item' + (isF ? ' formula' : ''); b.title = it.tex;
     const f = document.createElement('div'); f.className = 'f';
     try { render(f, it.tex, false); } catch (e) { f.textContent = it.tex; }
     const n = document.createElement('div'); n.className = 'n'; n.textContent = it.name;
-    b.append(f, n); b.onclick = () => insertTex(it.tex); box.appendChild(b);
+    if (isF) b.append(n, f); else b.append(f, n);
+    b.onclick = () => insertTex(it.tex); box.appendChild(b);
   }
 }
 function onSearch() {
   const q = $('search').value.trim();
-  if (!q) { showCat(curCat.startsWith('tbl:') ? '基本' : curCat); return; }
+  if (!q) { showCat(curCat); return; }
   $('tbl').hidden = true; $('palette').hidden = false; markCat('');
-  const norm = s => s.normalize('NFKC').toLowerCase();
-  const words = norm(q).split(/\s+/);
-  drawItems(ITEMS.filter(i => { const h = norm(i.name + ' ' + i.kw + ' ' + i.tex + ' ' + i.cat); return words.every(w => h.includes(w)); }), q);
+  $('palHint').textContent = '探した結果です。押すと、右の式へ入ります。';
+  const norm = s => s.normalize('NFKC').toLowerCase(), words = norm(q).split(/\s+/);
+  drawItems(ITEMS.concat(FORMULAS).filter(i => { const h = norm(i.name + ' ' + i.kw + ' ' + i.tex + ' ' + i.cat); return words.every(w => h.includes(w)); }), q, false);
 }
 
-/* ---------- 入力欄 ---------- */
+/* ---------- 式（MathLive） ---------- */
+function phCount() { return (mf.value.match(/\\placeholder/g) || []).length; }
+function toMl(tex, hasSel) {                                         // 部品の □ を、MathLive の空欄にする。選んでいた部分は、最初の □ へ
+  let first = true;
+  return tex.replace(/□/g, () => { if (first && hasSel) { first = false; return '#@'; } first = false; return '#?'; });
+}
+function hasSelection() { const r = mf.selection && mf.selection.ranges && mf.selection.ranges[0]; return !!r && r[0] !== r[1]; }
 function insertTex(tex) {
-  const ta = $('code'); ta.focus();
-  const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
-  let text = tex;
-  if (sel && text.includes(PH)) text = text.replace(PH, sel);      // 選んでいた文字は、最初の □ に入れる
-  const start = ta.selectionStart;
-  document.execCommand('insertText', false, text);                  // 元に戻す（Ctrl+Z）が効くように
-  const first = text.indexOf(PH);
-  if (first >= 0 && !(sel && tex.includes(PH))) ta.setSelectionRange(start + first, start + first + 1);
-  else if (sel && text.includes(PH)) { const p = text.indexOf(PH); if (p >= 0) ta.setSelectionRange(start + p, start + p + 1); else ta.setSelectionRange(start + text.length, start + text.length); }
-  update();
+  mf.focus();
+  mf.insert(toMl(tex, hasSelection()), { format: 'latex', selectionMode: 'placeholder', insertionMode: 'replaceSelection' });
+  onChange();
 }
-function nextPh(back) {
-  const ta = $('code'), v = ta.value;
-  let i;
-  if (!back) { i = v.indexOf(PH, ta.selectionEnd); if (i < 0) i = v.indexOf(PH); }
-  else { i = ta.selectionStart > 0 ? v.lastIndexOf(PH, ta.selectionStart - 1) : -1; if (i < 0) i = v.lastIndexOf(PH); }
-  if (i < 0) return false;
-  ta.setSelectionRange(i, i + 1); return true;
+function onChange() {
+  const v = mf.value, n = phCount();
+  $('codeView').value = v;
+  $('warn').classList.toggle('on', n > 0);
+  $('warnText').textContent = '空欄（□）が ' + n + ' か所残っています。入力するか、消してください。';
+  if (n === 0 && $('status').classList.contains('warn')) status('');
+  clearTimeout(window._sv); window._sv = setTimeout(() => api().set_prefs({ draft: v.slice(0, 20000) }), 600);
 }
-let tmr = 0;
-function update() {
-  clearTimeout(tmr); tmr = setTimeout(draw, 120);
-  clearTimeout(window._sv); window._sv = setTimeout(() => api().set_prefs({ draft: $('code').value.slice(0, 20000) }), 600);
-}
-function draw() {
-  const tex = $('code').value, pv = $('preview'), er = $('err');
-  if (!tex.trim()) { pv.innerHTML = '<span class="empty">ここに、数式が表示されます</span>'; er.textContent = ''; status(''); return; }
-  const d = document.createElement('div');
-  try { render(d, tex, true); pv.textContent = ''; pv.appendChild(d); er.textContent = ''; }
-  catch (e) { er.textContent = '数式を描けません: ' + String(e.message || e).replace(/^KaTeX parse error:\s*/, ''); }
-  const n = tex.split(PH).length - 1;
-  status(n ? '□ が ' + n + ' か所、残っています（Tab キーで移動して、打ち込んでください）' : '', !!n);
-}
-$('code').addEventListener('input', update);
-$('code').addEventListener('keydown', e => {
-  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) { if ($('code').value.includes(PH)) { if (nextPh(e.shiftKey)) e.preventDefault(); } }
-});
+function nextPlaceholder() { mf.focus(); mf.executeCommand('moveToNextPlaceholder'); }
 
 /* ---------- 出力 ---------- */
-async function copy(text, what) {
-  if (!text.trim()) { status('コピーするものがありません', true); return; }
-  const n = text.split(PH).length - 1;
-  const ok = await api().copy_text(text);
-  status(ok ? what + 'をコピーしました' + (n ? '（□ が ' + n + ' か所、残っています）' : '') : 'コピーできませんでした', !ok || !!n);
+function ready(what) {                                               // 空欄が残っていたら、出力を止める（素通りさせない）
+  const v = mf.value.trim();
+  if (!v) { status('式が空です。', true); return null; }
+  const n = phCount();
+  if (n) { status(what + 'できません。空欄（□）が ' + n + ' か所残っています。入力するか、消してください。', true); return null; }
+  return v;
 }
-$('btnCopy').onclick = () => copy($('code').value.trim(), 'TeX のコード');
-$('btnCopyMd').onclick = async () => copy(await api().wrap_markdown($('code').value, $('mdMode').value), 'Markdown 用の形で');
+async function copy(text, what) { const ok = await api().copy_text(text); status(ok ? what + 'をコピーしました。' : 'コピーできませんでした。', !ok); }
+$('btnCopyMd').onclick = async () => { const v = ready('コピー'); if (v) copy(await api().wrap_markdown(v, $('mdMode').value), 'Markdown 用の式'); };
+$('btnCopy').onclick = () => { const v = ready('コピー'); if (v) copy(v, 'TeX のコード'); };
 $('mdMode').onchange = () => api().set_prefs({ mdMode: $('mdMode').value });
 $('btnSave').onclick = async () => {
-  const t = $('code').value.trim(); if (!t) { status('保存するものがありません', true); return; }
-  const r = await api().save_text('数式.md', await api().wrap_markdown(t, $('mdMode').value));
+  const v = ready('保存'); if (!v) return;
+  const r = await api().save_text('数式.md', await api().wrap_markdown(v, $('mdMode').value));
   status(r.error ? r.error : r.path ? '保存しました: ' + r.path : '', !!r.error);
 };
-$('btnLoad').onclick = async () => {
-  const r = await api().open_text(); if (r.error) { status(r.error, true); return; } if (!r.path) return;
-  let t = r.text.trim();
+$('btnLoad').onclick = () => { $('loadText').value = ''; $('dlgLoad').showModal(); $('loadText').focus(); };
+$('dlgLoad').addEventListener('close', () => {
+  if ($('dlgLoad').returnValue !== 'ok') return;
+  const t = $('loadText').value.trim(); if (!t) return;
   const m = t.match(/^\$\$\s*([\s\S]*?)\s*\$\$$/) || t.match(/^```math\s*([\s\S]*?)\s*```$/) || t.match(/^\$([^\n$]+)\$$/);
-  $('code').value = m ? m[1] : t; update(); status('読み込みました: ' + r.path);
-};
-$('btnClear').onclick = () => { $('code').value = ''; update(); $('code').focus(); };
+  mf.value = m ? m[1] : t; onChange(); mf.focus(); status('読み込みました。');
+});
+$('btnClear').onclick = () => { mf.value = ''; onChange(); mf.focus(); status(''); };
+$('btnNext').onclick = nextPlaceholder;
 
-/* ---------- 表で入れる ---------- */
+/* ---------- 表から作る ---------- */
 function showTable(kind) {
   tblKind = kind; const T = TABLES[kind];
   $('palette').hidden = true; $('tbl').hidden = false;
@@ -274,10 +286,7 @@ function buildGrid(keep) {
     }
   }
 }
-async function tblTex() {
-  const r = await api().build_table(tblKind, gridData(), $('tblOpt').value);
-  return r.error ? '' : r.tex;
-}
+async function tblTex() { const r = await api().build_table(tblKind, gridData(), $('tblOpt').value); return r.error ? '' : r.tex; }
 async function tblUpdate() {
   const tex = await tblTex(), el = $('tblPrev');
   if (!tex) { el.textContent = '（表に書くと、ここに式が出ます）'; return; }
@@ -287,10 +296,7 @@ $('tblRows').onchange = () => { buildGrid(); tblUpdate(); };
 $('tblCols').onchange = () => { buildGrid(); tblUpdate(); };
 $('tblOpt').onchange = tblUpdate;
 $('tblClear').onclick = () => { document.querySelectorAll('#grid input').forEach(i => i.value = ''); tblUpdate(); };
-$('tblInsert').onclick = async () => {
-  const tex = await tblTex(); if (!tex) { status('表に、何か書いてください', true); return; }
-  insertTex(tex); $('code').focus();
-};
+$('tblInsert').onclick = async () => { const tex = await tblTex(); if (!tex) { status('表に、何か書いてください。', true); return; } insertTex(tex); };
 
 /* ---------- このアプリについて ---------- */
 $('btnAbout').onclick = async () => {
@@ -299,18 +305,26 @@ $('btnAbout').onclick = async () => {
 };
 
 /* ---------- 起動 ---------- */
+function inject(js, css) {
+  if (css) { const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+  if (js) { const sc = document.createElement('script'); sc.textContent = js; document.head.appendChild(sc); }
+}
 async function init() {
-  const k = await api().get_katex();
-  const st = document.createElement('style'); st.textContent = k.css; document.head.appendChild(st);
-  const sc = document.createElement('script'); sc.textContent = k.js; document.head.appendChild(sc);
-  katex = window.katex;
-  const d = await api().get_items(); ITEMS = d.items; CATS = d.categories; MKINDS = d.matrix_kinds;
+  const k = await api().get_katex(); inject(k.js, k.css); katex = window.katex;
+  inject(await api().get_mathlive());                                 // MathLive は、KaTeX と同じフォントを使う（上で埋め込み済み）
+  const ME = window.MathfieldElement || customElements.get('math-field');
+  ME.fontsDirectory = null; ME.soundsDirectory = null;
+  try { ME.locale = 'ja'; } catch (e) { }
+  mf = $('mf');
+  await customElements.whenDefined('math-field');
+  mf.addEventListener('input', onChange);
+  const d = await api().get_items(); ITEMS = d.items; FORMULAS = d.formulas; CATS = d.categories; FCATS = d.formula_categories; MKINDS = d.matrix_kinds;
   for (const [name, env] of Object.entries(MKINDS)) { const o = document.createElement('option'); o.value = env; o.textContent = name; $('tblOpt').appendChild(o); }
   buildCats(); showCat('基本');
   const p = await api().get_prefs();
   if (p.mdMode) $('mdMode').value = p.mdMode;
-  if (p.draft) $('code').value = p.draft;
-  draw(); $('code').focus();
+  if (p.draft) mf.value = p.draft;
+  onChange(); mf.focus();
   window.__ready = true;
 }
 $('search').addEventListener('input', onSearch);

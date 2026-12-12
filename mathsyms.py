@@ -20,8 +20,6 @@ ITEMS = [
     ("基本", "階乗", "かいじょう !", r"□!"),
     ("基本", "二項係数（組合せ）", "コンビネーション 組み合わせ 選ぶ", r"\binom{□}{□}"),
     ("基本", "日本語の文字", "テキスト 文字 説明 注釈", r"\text{□}"),
-    ("基本", "1 次式", "", r"y = ax + b"),
-    ("基本", "解の公式", "2 次方程式 二次方程式", r"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"),
     # --- 総和・積分・極限 ---
     ("総和・積分・極限", "総和（シグマ）", "シグマ 和 合計 Σ", r"\sum_{□=□}^{□} □"),
     ("総和・積分・極限", "総積（パイ）", "パイ 積 Π", r"\prod_{□=□}^{□} □"),
@@ -124,6 +122,51 @@ ITEMS = [
     ("物理・単位", "化学式（下付き）", "分子 H2O 化学", r"\mathrm{H_2O}"),
 ]
 
+# 公式・例（部品ではなく、完成した式。入れたあとで、自由に直せる）。(分類, 名前, 別名, 式)
+FORMULAS = [
+    ("代数・方程式", "2 次方程式の解の公式", "解の公式 二次方程式 2次方程式", r"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"),
+    ("代数・方程式", "1 次関数", "直線 一次式 1次式", r"y = ax + b"),
+    ("代数・方程式", "2 次関数（平方完成）", "放物線 頂点 二次関数", r"y = a(x - p)^2 + q"),
+    ("代数・方程式", "展開の公式（和の 2 乗）", "乗法公式 因数分解", r"(a + b)^2 = a^2 + 2ab + b^2"),
+    ("代数・方程式", "展開の公式（和と差の積）", "乗法公式 因数分解", r"(a + b)(a - b) = a^2 - b^2"),
+    ("代数・方程式", "二項定理", "展開 パスカル", r"(a + b)^n = \sum_{k=0}^{n} \binom{n}{k} a^{n-k} b^k"),
+    ("代数・方程式", "指数法則", "累乗 べき", r"a^m \cdot a^n = a^{m+n}, \quad (a^m)^n = a^{mn}"),
+    ("代数・方程式", "対数の公式", "ログ 底の変換", r"\log_a b = \frac{\log_c b}{\log_c a}"),
+    ("微分・積分", "微分の定義", "導関数 極限", r"f'(x) = \lim_{h \to 0} \frac{f(x+h) - f(x)}{h}"),
+    ("微分・積分", "積の微分", "ライプニッツ 微分法則", r"(fg)' = f'g + fg'"),
+    ("微分・積分", "合成関数の微分", "連鎖律 チェーンルール", r"\frac{dy}{dx} = \frac{dy}{du} \cdot \frac{du}{dx}"),
+    ("微分・積分", "部分積分", "積分 法則", r"\int f(x) g'(x) \, dx = f(x) g(x) - \int f'(x) g(x) \, dx"),
+    ("微分・積分", "微分積分学の基本定理", "積分 微分", r"\int_a^b f(x) \, dx = F(b) - F(a)"),
+    ("微分・積分", "テイラー展開", "マクローリン 級数", r"f(x) = \sum_{n=0}^{\infty} \frac{f^{(n)}(a)}{n!} (x - a)^n"),
+    ("微分・積分", "ガウス積分", "正規分布 積分", r"\int_{-\infty}^{\infty} e^{-x^2} \, dx = \sqrt{\pi}"),
+    ("三角関数", "三平方の定理", "ピタゴラス 直角三角形", r"a^2 + b^2 = c^2"),
+    ("三角関数", "sin² + cos² = 1", "三角関数の基本 相互関係", r"\sin^2 \theta + \cos^2 \theta = 1"),
+    ("三角関数", "加法定理（sin）", "三角関数 和", r"\sin(\alpha \pm \beta) = \sin\alpha\cos\beta \pm \cos\alpha\sin\beta"),
+    ("三角関数", "加法定理（cos）", "三角関数 和", r"\cos(\alpha \pm \beta) = \cos\alpha\cos\beta \mp \sin\alpha\sin\beta"),
+    ("三角関数", "正弦定理", "三角形 外接円", r"\frac{a}{\sin A} = \frac{b}{\sin B} = \frac{c}{\sin C} = 2R"),
+    ("三角関数", "余弦定理", "三角形", r"c^2 = a^2 + b^2 - 2ab\cos C"),
+    ("三角関数", "オイラーの公式", "複素数 指数関数", r"e^{i\theta} = \cos\theta + i\sin\theta"),
+    ("数列・級数", "等差数列の和", "数列 総和", r"S_n = \frac{n(a_1 + a_n)}{2}"),
+    ("数列・級数", "等比数列の和", "数列 総和", r"S_n = \frac{a(1 - r^n)}{1 - r}"),
+    ("数列・級数", "自然数の和", "総和 ガウス", r"\sum_{k=1}^{n} k = \frac{n(n+1)}{2}"),
+    ("数列・級数", "自然数の 2 乗の和", "総和 平方", r"\sum_{k=1}^{n} k^2 = \frac{n(n+1)(2n+1)}{6}"),
+    ("確率・統計", "条件付き確率", "確率", r"P(A \mid B) = \frac{P(A \cap B)}{P(B)}"),
+    ("確率・統計", "ベイズの定理", "確率 事後確率", r"P(A \mid B) = \frac{P(B \mid A) P(A)}{P(B)}"),
+    ("確率・統計", "平均と分散", "期待値 ばらつき", r"\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i, \quad s^2 = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2"),
+    ("確率・統計", "正規分布の密度関数", "ガウス分布 確率密度", r"f(x) = \frac{1}{\sqrt{2\pi\sigma^2}} \exp\left( -\frac{(x - \mu)^2}{2\sigma^2} \right)"),
+    ("確率・統計", "二項分布", "確率 組合せ", r"P(X = k) = \binom{n}{k} p^k (1-p)^{n-k}"),
+    ("線形代数", "行列の積", "行列 掛け算", r"(AB)_{ij} = \sum_{k} a_{ik} b_{kj}"),
+    ("線形代数", "固有値方程式", "固有ベクトル", r"A\mathbf{v} = \lambda \mathbf{v}"),
+    ("線形代数", "2 × 2 の行列式", "行列式 デット", r"\begin{vmatrix} a & b \\ c & d \end{vmatrix} = ad - bc"),
+    ("物理", "運動方程式", "ニュートン 力", r"\vec{F} = m\vec{a}"),
+    ("物理", "質量とエネルギー", "アインシュタイン 相対性理論", r"E = mc^2"),
+    ("物理", "オームの法則", "電圧 電流 抵抗", r"V = IR"),
+    ("物理", "万有引力", "ニュートン 重力", r"F = G\frac{m_1 m_2}{r^2}"),
+    ("物理", "シュレーディンガー方程式", "量子力学 波動関数", r"i\hbar \frac{\partial}{\partial t} \Psi = \hat{H} \Psi"),
+    ("物理", "マクスウェル方程式（ガウスの法則）", "電磁気 発散", r"\nabla \cdot \vec{E} = \frac{\rho}{\varepsilon_0}"),
+]
+FORMULA_CATEGORIES = ["代数・方程式", "微分・積分", "三角関数", "数列・級数", "確率・統計", "線形代数", "物理"]
+
 GREEK = [
     ("α", "alpha", "アルファ"), ("β", "beta", "ベータ"), ("γ", "gamma", "ガンマ"), ("δ", "delta", "デルタ"),
     ("ε", "epsilon", "イプシロン"), ("ζ", "zeta", "ゼータ"), ("η", "eta", "イータ"), ("θ", "theta", "シータ"),
@@ -144,8 +187,13 @@ CATEGORIES = ["基本", "総和・積分・極限", "括弧", "演算・関係",
 
 
 def items():
-    """画面に渡す一覧。{cat, name, kw, tex}。"""
+    """画面に渡す部品の一覧。{cat, name, kw, tex}。"""
     return [{"cat": c, "name": n, "kw": k, "tex": t} for c, n, k, t in ITEMS]
+
+
+def formulas():
+    """画面に渡す公式・例の一覧。完成した式なので、□ は含まない。"""
+    return [{"cat": c, "name": n, "kw": k, "tex": t} for c, n, k, t in FORMULAS]
 
 
 def search(query):
@@ -155,7 +203,7 @@ def search(query):
         return unicodedata.normalize("NFKC", s).lower()
     words = norm(query).split()
     out = []
-    for it in items():
+    for it in items() + formulas():
         hay = norm(" ".join((it["name"], it["kw"], it["tex"], it["cat"])))
         if all(w in hay for w in words):
             out.append(it)

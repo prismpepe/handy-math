@@ -17,7 +17,7 @@ def test_語はすべて含むものだけ():
 
 
 def test_空の検索は全部返す():
-    assert len(M.search("")) == len(M.items())
+    assert len(M.search("")) == len(M.items()) + len(M.formulas())
 
 
 def test_ひな形の波括弧は釣り合う():
@@ -34,6 +34,24 @@ def test_分類は一覧に載っているものだけ():
 def test_名前は重複しない():
     ns = [it["name"] for it in M.items()]
     assert len(ns) == len(set(ns))
+
+
+def test_公式は部品と別に持ち_空欄を含まない():
+    fs = M.formulas()
+    assert len(fs) >= 30
+    assert {f["cat"] for f in fs} == set(M.FORMULA_CATEGORIES)
+    assert not any(M.PH in f["tex"] for f in fs)
+    assert not any(f["name"] in ("1 次式", "解の公式") for f in M.items())
+    ns = [f["name"] for f in fs]
+    assert len(ns) == len(set(ns))
+    for f in fs:
+        tx = f["tex"]
+        assert tx.count("{") - tx.count(r"\{") == tx.count("}") - tx.count(r"\}"), tx
+
+
+def test_公式も探せる():
+    assert any("解の公式" in x["name"] for x in M.search("解の公式"))
+    assert any("ベイズ" in x["name"] for x in M.search("ベイズ"))
 
 
 def test_行列():

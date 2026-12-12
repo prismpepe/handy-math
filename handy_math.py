@@ -38,6 +38,7 @@ class Api:
     def __init__(self):
         self._window = None
         self._katex = None
+        self._mathlive = None
 
     def get_info(self):
         return {"name": APP_NAME, "version": APP_VERSION, "repo": REPO_URL}
@@ -56,7 +57,15 @@ class Api:
         return self._katex
 
     def get_items(self):
-        return {"items": S.items(), "categories": S.CATEGORIES, "matrix_kinds": S.MATRIX_KINDS}
+        return {"items": S.items(), "categories": S.CATEGORIES, "matrix_kinds": S.MATRIX_KINDS,
+                "formulas": S.formulas(), "formula_categories": S.FORMULA_CATEGORIES}
+
+    def get_mathlive(self):
+        """MathLive（式を、見た目のまま編集する部品）の本体。画面が、起動時に 1 度だけ取りに来る。"""
+        if self._mathlive is None:
+            with open(resource_path("vendor/mathlive.min.js"), encoding="utf-8") as f:
+                self._mathlive = f.read()
+        return self._mathlive
 
     def build_table(self, kind, rows, option=""):
         try:
