@@ -63,12 +63,13 @@ def clear():
 
 
 def cat(k):
-    js('document.querySelector(\'#cats .cat[data-k="%s"]\').click(); null' % k)
+    sel = '#cats .cat[data-k=fav]' if k == 'fav' else '#tabs .tab[data-k="%s"]' % k
+    js("document.querySelector('%s').click(); null" % sel)
     settle()
 
 
 def search(q):
-    js("var s = document.getElementById('search'); s.value = %r; s.dispatchEvent(new Event('input')); null" % q)
+    js("var s = document.getElementById('tabSearch'); s.value = %r; s.dispatchEvent(new Event('input')); null" % q)
     settle()
 
 
@@ -80,6 +81,11 @@ def drive():
     check("画面が起動する", wait("window.__ready === true"), True)
     check("式の編集欄（MathLive）が使える", wait("typeof mf.value === 'string' && typeof mf.insert === 'function'"), True)
     js("window.__copied = []; pywebview.api.copy_text = async t => { window.__copied.push(t); return true; }; null")
+    check("ヘッダー: カテゴリーのタブ → 検索欄 → ⓘ の順（Chart・Diagram と同じ並び）", js("Array.from(document.getElementById('toolbar').children).map(e => e.id || e.tagName)"), ['cats', 'tabSearch', 'SPAN', 'btnAbout', 'tabs'])
+    check("ヘッダー: カテゴリーのタブは 4 つ", js("Array.from(document.querySelectorAll('#cats .cat')).map(b => b.dataset.g)"), ['★ よく使う', '部品', '公式・例', '表から作る'])
+    check("ヘッダー: 下の枠には、選んだカテゴリーの中身だけが並ぶ", js("Array.from(document.querySelectorAll('#tabs .grp:not([hidden]) .tab')).map(b => b.textContent).slice(0, 3)"), ['基本', '総和・積分・極限', '括弧'])
+    check("ヘッダー: 画面内にタイトル行（Handy Math の見出し）は無い", js("document.querySelectorAll('#toolbar h1').length"), 0)
+    check("ヘッダー: 検索欄の幅は、Chart・Diagram と同じ 130px", js("Math.round(document.getElementById('tabSearch').getBoundingClientRect().width)"), 130)
     bad = []
     for c in js("CATS"):
         cat(c)
@@ -130,7 +136,7 @@ def drive():
     search('ぜんぜんない語zzz')
     check("見つからないときは、案内が出る", js("document.querySelector('#items .none') !== null"), True)
     search('')
-    check("検索を消すと、元の分類へ戻る", js("document.querySelectorAll('#cats .cat.on').length"), 1)
+    check("検索を消すと、元の分類へ戻る", js("[document.querySelectorAll('#cats .cat.on').length, document.querySelectorAll('#tabs .tab.on').length]"), [1, 1])
     # 表
     clear(); cat('tbl:matrix')
     check("表から作る: 行列の画面が開く", js("[document.getElementById('tbl').hidden, document.getElementById('palette').hidden]"), [False, True])
@@ -152,8 +158,8 @@ def drive():
     js("mf.focus(); mf.executeCommand('selectAll'); mf.insert('x^2', {format: 'latex'}); null"); settle()
     check("式を直すと、コード欄も変わる", js("document.getElementById('codeView').value"), "x^2")
     check("コード欄は、読み取り専用ではない", js("document.getElementById('codeView').readOnly"), False)
-    check("書き出しボタンの並び: 形 → Markdown 用にコピー → .md 保存 → TeX コードをコピー → TeX 保存",
-          js("Array.from(document.querySelectorAll('.bar button, .bar select')).map(e => e.id)"), ['mdMode', 'btnCopyMd', 'btnSave', 'btnCopy', 'btnSaveTex'])
+    check("書き出しボタンの並び: 形 → Markdown 用にコピー → .md 保存 → TeX コードをコピー → TeX 保存 → SVG → PNG",
+          js("Array.from(document.querySelectorAll('.bar button, .bar select')).map(e => e.id)"), ['mdMode', 'btnCopyMd', 'btnSave', 'btnCopy', 'btnSaveTex', 'btnSaveSvg', 'btnSavePng', 'pngScale'])
     check("青いボタンは、書き出しの欄に無い", js("document.querySelectorAll('.bar button.primary').length"), 0)
     check("「TeX 読み込み」と「全部消す」は、式の欄の右上にある", js("Array.from(document.querySelectorAll('#rhead button')).map(e => e.id)"), ['btnLoad', 'btnClear'])
     check("書き出しの欄に、見出し（Markdown Editor へ・TeX）は無い", js("document.querySelectorAll('.bar .gl').length"), 0)
@@ -205,6 +211,34 @@ def drive():
     # 下書き
     time.sleep(1.2)
     check("入力中の式が、下書きとして保存される", api.get_prefs().get('draft'), 'x^2 + 1')
+    # 画像の書き出し（SVG・PNG）
+    clear(); js("mf.value = %r; null" % r"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"); settle()
+    js("window.__r = null; makeSvg(mf.value).then(r => { window.__r = r; }, e => { window.__r = {err: String(e)}; }); null")
+    check("SVG が作れる", wait("window.__r !== null", 60), True)
+    r = js("window.__r"); sv = r.get("svg", "")
+    check("SVG は、式がパス（ベクター）で、画像や文字の参照に頼らない", [sv.startswith("<?xml"), "<path" in sv, "foreignObject" not in sv, "<image" not in sv, "href=\"http" not in sv, "currentColor" not in sv], [True, True, True, True, True, True])
+    check("SVG に大きさ（width・height・viewBox）がある", [r.get("w", 0) > 20, r.get("h", 0) > 10, "viewBox" in sv], [True, True, True])
+    def pw(scale, clear_):
+        js("window.__p = null; makePng(mf.value, %s, %s).then(r => { window.__p = r; }, e => { window.__p = 'ERR ' + e; }); null" % (scale, 'true' if clear_ else 'false'))
+        wait("window.__p !== null", 60)
+        import base64, struct
+        raw = base64.b64decode(js("window.__p"))
+        return raw[:8] == b"\x89PNG\r\n\x1a\n", struct.unpack(">II", raw[16:24]), raw[25], raw[26 + 0 + 0] if False else None
+    ok1, (w1, h1), depth, _ = pw(1, False)
+    ok2, (w2, h2), _, _ = pw(2, False)
+    check("PNG が作れる", [ok1, ok2], [True, True])
+    check("倍率を上げると、PNG が大きくなる（2 倍）", [abs(w2 - 2 * w1) <= 1, abs(h2 - 2 * h1) <= 1], [True, True])
+    js("window.__px = null; (async () => { const b = await makePng(mf.value, 1, false), t = await makePng(mf.value, 1, true); const f = async s => { const i = new Image(); await new Promise(o => { i.onload = o; i.src = 'data:image/png;base64,' + s; }); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return Array.from(g.getImageData(0, 0, 1, 1).data); }; window.__px = [await f(b), await f(t)]; })(); null")
+    wait("window.__px !== null", 30)
+    check("PNG の背景は、既定が白、「透明に」で透明", js("window.__px"), [[255, 255, 255, 255], [0, 0, 0, 0]])
+    cat('基本'); clear(); item('分数'); js("document.getElementById('btnSaveSvg').click(); null"); settle()
+    check("空欄が残っていると、SVG の保存も止める", '空欄' in js("document.getElementById('status').textContent"), True)
+    clear(); js("mf.value = '\\\\frac{'; null"); settle()
+    js("window.__r = null; makeSvg('\\\\frac{').then(r => { window.__r = 'OK'; }, e => { window.__r = 'ERR'; }); null"); wait("window.__r !== null", 30)
+    check("書き方の誤りは、SVG にせず断る", js("window.__r"), 'ERR')
+    # 部品・公式が、MathJax でも描ける（書き出しで失敗しない）
+    js("window.__bad = null; (async () => { const bad = []; for (const it of ITEMS.concat(FORMULAS)) { try { await makeSvg(it.tex.split('□').join('x')); } catch (e) { bad.push(it.name + ': ' + (e.message || e)); } } window.__bad = bad; })(); null")
+    check("部品・公式のすべてが、SVG にできる", [wait("window.__bad !== null", 120), js("window.__bad")], [True, []])
     # ログ
     def text():
         p = api.log_info()["path"]

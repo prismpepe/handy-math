@@ -6,6 +6,7 @@
 画面は Edge の WebView2。数式の組版は、同梱の KaTeX（vendor/katex）。
 部品の一覧・表から式を作る処理は mathsyms.py（画面に依存しない）。共通部品は handy_core（Handy Core）。
 """
+import base64
 import os
 import sys
 import threading
@@ -39,6 +40,7 @@ class Api:
         self._window = None
         self._katex = None
         self._mathlive = None
+        self._mathjax = None
 
     def get_info(self):
         return {"name": APP_NAME, "version": APP_VERSION, "repo": REPO_URL}
@@ -117,7 +119,7 @@ class Api:
             return False
 
     def save_text(self, name, text, kind="md"):
-        kind = kind if kind in ("md", "tex") else "md"
+        kind = kind if kind in ("md", "tex", "svg") else "md"
         path = dialogs.pick_save(None, name or ("数式." + kind), kind)
         if not path:
             return {"path": ""}
@@ -127,6 +129,33 @@ class Api:
         except OSError as e:
             return {"error": "保存できませんでした: %s" % e}
         return {"path": path}
+
+    def save_bytes(self, kind, name, data_b64):
+        """PNG 画像の保存。"""
+        if kind != "png":
+            return {"error": "知らない形式です"}
+        try:
+            data = base64.b64decode(str(data_b64), validate=True)
+        except (ValueError, TypeError):
+            return {"error": "画像のデータを読めませんでした"}
+        if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            return {"error": "PNG の画像ではありません"}
+        path = dialogs.pick_save(None, name or "数式.png", "png")
+        if not path:
+            return {"path": ""}
+        try:
+            with open(path, "wb") as f:
+                f.write(data)
+        except OSError as e:
+            return {"error": "保存できませんでした: %s" % e}
+        return {"path": path}
+
+    def get_mathjax(self):
+        """MathJax（SVG・PNG の書き出し用。式をパスにした SVG を作る）。書き出すときに、画面が取りに来る。"""
+        if self._mathjax is None:
+            with open(resource_path("vendor/mathjax/tex-svg-full.js"), encoding="utf-8") as f:
+                self._mathjax = f.read()
+        return self._mathjax
 
     def open_text(self):
         path = dialogs.pick_data(None)

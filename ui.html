@@ -17,16 +17,22 @@ button { background: var(--panel); border: 1px solid var(--border); border-radiu
 button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
 select, input[type=text], input[type=number], textarea { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
-#toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px 0; background: var(--panel); border-bottom: 1px solid var(--border); }
-h1 { margin: 0 8px 0 0; font-size: 18px; }
-#search { width: 320px; padding: 4px 12px; border-radius: 16px; }
-#btnAbout { margin-left: auto; }
-#cats { flex: 1 1 100%; display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: center; padding: 6px 0 8px; }
-#cats .gl { font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; }
-#cats .grp { display: flex; flex-wrap: wrap; gap: 4px; }
-#cats .cat { border: 1px solid var(--border); border-radius: 6px; padding: 2px 11px; font-weight: 600; color: var(--muted); background: var(--bg); }
-#cats .cat:hover { color: var(--fg); }
-#cats .cat.on { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+#toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 6px; padding: 10px 12px 0; border-bottom: 1px solid var(--border); background: var(--panel); }
+#cats { display: inline-flex; flex-wrap: wrap; align-items: flex-end; gap: 2px 3px; }
+#cats .cat { border: 1px solid var(--border); border-bottom: none; border-top: 3px solid transparent; border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--border) 40%, var(--panel)); padding: 4px 16px 5px; font-weight: 600; color: var(--muted); position: relative; margin-bottom: -1px; }
+#cats .cat:hover { color: var(--fg); background: var(--panel); }
+#cats .cat.on { color: var(--fg); background: var(--bg); border-top-color: var(--accent); z-index: 1; }
+#cats.dim .cat.on { border-top-color: transparent; background: color-mix(in srgb, var(--border) 40%, var(--panel)); color: var(--muted); }
+#tabs { display: flex; flex-wrap: wrap; gap: 4px 3px; flex: 1 1 100%; min-width: 0; order: 9; background: var(--bg); border: 1px solid var(--border); border-radius: 0 8px 8px 8px; padding: 7px 10px; }
+#tabs[hidden] { display: none; }
+#tabs .grp { display: contents; }
+#tabs .grp[hidden] { display: none; }
+#tabs .tab { border: 1px solid var(--border); border-radius: 6px; padding: 4px 14px; font-weight: 600; color: var(--muted); }
+#tabs .tab:hover { color: var(--fg); background: var(--panel); }
+#tabs .tab.on { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+#tabs.dim .tab.on { color: var(--muted); background: var(--bg); border-color: var(--border); }
+#tabSearch { width: 130px; padding: 3px 10px; border-radius: 16px; margin: 0 0 4px 10px; align-self: center; }
+#btnAbout { align-self: center; margin-bottom: 6px; }
 #main { flex: 1; min-height: 0; display: flex; }
 #left { flex: none; width: 500px; min-width: 320px; border-right: 1px solid var(--border); padding: 10px 12px; overflow: auto; }
 #right { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 12px 16px; gap: 8px; }
@@ -81,12 +87,7 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
 </style>
 </head>
 <body>
-<div id="toolbar">
-  <h1>__APP_NAME__</h1>
-  <input id="search" type="text" placeholder="部品や公式を探す（例: 分数・ルート・解の公式）" autocomplete="off">
-  <button id="btnAbout" title="このアプリについて">ⓘ</button>
-  <div id="cats"></div>
-</div>
+<div id="toolbar"><span id="cats"></span><input type="text" id="tabSearch" placeholder="部品を探す" title="部品・公式の名前の一部を打つと、全カテゴリーから探します（例: 分数・ルート・解の公式。Esc で解除）" autocomplete="off"><span style="flex:1"></span><button id="btnAbout" title="このアプリについて（バージョン・ライセンス）" aria-label="このアプリについて">ⓘ</button><span id="tabs"></span></div>
 <div id="main">
   <div id="left">
     <div id="palette">
@@ -127,6 +128,12 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
         <button id="btnCopy">TeX コードをコピー</button>
         <button id="btnSaveTex">TeX 保存</button>
       </div>
+      <div class="grp2">
+        <button id="btnSaveSvg" title="式を、パス（ベクター）の SVG で保存します。Word・PowerPoint・図形ソフトで使えます">SVG 保存</button>
+        <button id="btnSavePng">PNG 保存</button>
+        <label>PNG の倍率 <select id="pngScale"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+        <label title="PNG の背景を透明にします（スライドなどに重ねるとき）"><input type="checkbox" id="pngClear"> 背景を透明に</label>
+      </div>
     </div>
     <div id="codehead"><b>TeX のコード</b><span class="sub">直接書き直すと、上の式に反映されます。式を直すと、ここも変わります。</span></div>
     <textarea id="codeView" spellcheck="false"></textarea>
@@ -164,23 +171,36 @@ function render(el, tex, display) { katex.render(texPrev(tex), el, { displayMode
 function status(msg, warn) { const s = $('status'); s.textContent = msg || ''; s.className = warn ? 'warn' : ''; }
 
 /* ---------- 一覧（部品・公式・表） ---------- */
+const FAVG = '★ よく使う', G_PART = '部品', G_FORM = '公式・例', G_TBL = '表から作る';
+const lastInGroup = {};
+function groupOf(key) { return key === 'fav' ? FAVG : key.startsWith('f:') ? G_FORM : key.startsWith('tbl:') ? G_TBL : G_PART; }
 function buildCats() {
-  const box = $('cats'); box.textContent = '';
-  const row = (label, list) => {
-    const l = document.createElement('div'); l.className = 'gl'; l.textContent = label;
-    const g = document.createElement('div'); g.className = 'grp';
-    list.forEach(([key, text]) => { const b = document.createElement('button'); b.className = 'cat'; b.textContent = text; b.dataset.k = key;
-      b.onclick = () => { $('search').value = ''; showCat(key); }; g.appendChild(b); });
-    box.append(l, g);
-  };
-  row('よく使う', [['fav', '★ よく使う']]);
-  row('部品', CATS.map(c => [c, c]));
-  row('公式・例', FCATS.map(c => ['f:' + c, c]));
-  row('表から作る', Object.keys(TABLES).map(k => ['tbl:' + k, TABLES[k].label]));
+  const box = $('cats'), tabs = $('tabs'); box.textContent = ''; tabs.textContent = '';
+  const groups = [[FAVG, []], [G_PART, CATS.map(c => [c, c])], [G_FORM, FCATS.map(c => ['f:' + c, c])], [G_TBL, Object.keys(TABLES).map(k => ['tbl:' + k, TABLES[k].label])]];
+  for (const [name, subs] of groups) {
+    const c = document.createElement('button'); c.className = 'cat'; c.textContent = name; c.dataset.g = name;
+    if (name === FAVG) c.dataset.k = 'fav';
+    c.onclick = () => { $('tabSearch').value = ''; showCat(name === FAVG ? 'fav' : (lastInGroup[name] || subs[0][0])); };
+    box.appendChild(c);
+    const g = document.createElement('span'); g.className = 'grp'; g.dataset.g = name; g.hidden = true;
+    for (const [key, text] of subs) {
+      const b = document.createElement('button'); b.className = 'tab'; b.textContent = text; b.dataset.k = key;
+      b.onclick = () => { $('tabSearch').value = ''; showCat(key); }; g.appendChild(b);
+    }
+    tabs.appendChild(g);
+  }
 }
-function markCat(key) { document.querySelectorAll('#cats .cat').forEach(b => b.classList.toggle('on', b.dataset.k === key)); }
+function markCat(key) {                                              // key が空なら、検索中（いまの選びを薄くして、そのまま残す）
+  $('cats').classList.toggle('dim', !key); $('tabs').classList.toggle('dim', !key);
+  if (!key) return;
+  const g = groupOf(key);
+  document.querySelectorAll('#cats .cat').forEach(b => b.classList.toggle('on', b.dataset.g === g));
+  document.querySelectorAll('#tabs .grp').forEach(x => { x.hidden = x.dataset.g !== g; });
+  document.querySelectorAll('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+  $('tabs').hidden = g === FAVG;                                      // 「よく使う」には、下のタブが無い
+}
 function showCat(key) {
-  curCat = key; markCat(key);
+  curCat = key; if (key !== 'fav') lastInGroup[groupOf(key)] = key; markCat(key);
   if (key.startsWith('tbl:')) { showTable(key.slice(4)); return; }
   $('tbl').hidden = true; $('palette').hidden = false;
   if (key === 'fav') {
@@ -226,7 +246,7 @@ function drawItems(list, q, formula, inFav) {
   paintStars();
 }
 function onSearch() {
-  const q = $('search').value.trim();
+  const q = $('tabSearch').value.trim();
   if (!q) { showCat(curCat); return; }
   $('tbl').hidden = true; $('palette').hidden = false; markCat('');
   $('palHint').textContent = '探した結果です。押すと、右の式へ入ります。';
@@ -244,7 +264,7 @@ function paintStars() {
     b.title = on ? 'よく使うから外す' : 'よく使うに入れる'; });
   const fb = document.querySelector('#cats .cat[data-k="fav"]'); if (fb) fb.textContent = '★ よく使う（' + favs.length + '）';
 }
-function refreshFav() { if (curCat === 'fav' && !$('search').value.trim()) showCat('fav'); else paintStars(); }
+function refreshFav() { if (curCat === 'fav' && !$('tabSearch').value.trim()) showCat('fav'); else paintStars(); }
 // 変更は、保存されている最新の内容を読み直してから行う（複数のウィンドウで、片方の変更を消さないため）
 function favEdit(fn) {
   favChain = favChain.then(async () => {
@@ -323,6 +343,57 @@ $('dlgLoad').addEventListener('close', () => {
 });
 $('btnClear').onclick = () => { mf.value = ''; onChange(); mf.focus(); status(''); };
 $('btnNext').onclick = nextPlaceholder;
+
+/* ---------- 画像の書き出し（SVG・PNG） ---------- */
+// 画面の表示は KaTeX・MathLive、書き出しは MathJax（式をパスにした SVG を作れるため）。1 em = 20px で作る
+const EM_PX = 20;
+let mjReady = null;
+function loadMathJax() {
+  if (!mjReady) mjReady = (async () => {
+    window.MathJax = { startup: { typeset: false }, svg: { fontCache: 'none' }, loader: { load: [] } };
+    inject(await api().get_mathjax());
+    await window.MathJax.startup.promise;
+  })();
+  return mjReady;
+}
+async function makeSvg(tex) {                                       // 戻り値: {svg, w, h}（px）。描けなければ、例外
+  await loadMathJax();
+  const node = window.MathJax.tex2svg(tex, { display: true });
+  const bad = node.querySelector('[data-mml-node="merror"]');
+  if (bad) throw new Error(bad.getAttribute('title') || '式を描けません');
+  const svg = node.querySelector('svg');
+  const vb = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+  const w = Math.ceil(vb[2] / 1000 * EM_PX), h = Math.ceil(vb[3] / 1000 * EM_PX);
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', w); svg.setAttribute('height', h);
+  svg.removeAttribute('style'); svg.removeAttribute('role'); svg.removeAttribute('focusable');
+  let s = new XMLSerializer().serializeToString(svg).replace(/currentColor/g, '#000000');
+  return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + s, w, h };
+}
+async function makePng(tex, scale, clear) {                         // 戻り値: base64（PNG）
+  const { svg, w, h } = await makeSvg(tex);
+  const img = new Image();
+  await new Promise((ok, ng) => { img.onload = ok; img.onerror = () => ng(new Error('画像にできませんでした')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  const pad = 4, c = document.createElement('canvas');
+  c.width = Math.round((w + pad * 2) * scale); c.height = Math.round((h + pad * 2) * scale);
+  const g = c.getContext('2d');
+  if (!clear) { g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); }
+  g.drawImage(img, pad * scale, pad * scale, w * scale, h * scale);
+  return c.toDataURL('image/png').split(',')[1];
+}
+$('btnSaveSvg').onclick = async () => {
+  const v = ready('保存'); if (!v) return;
+  try {
+    const r = await api().save_text('数式.svg', (await makeSvg(v)).svg, 'svg');
+    status(r.error ? r.error : r.path ? '保存しました: ' + r.path : '', !!r.error);
+  } catch (e) { status('SVG にできません: ' + (e.message || e), true); }
+};
+$('btnSavePng').onclick = async () => {
+  const v = ready('保存'); if (!v) return;
+  try {
+    const r = await api().save_bytes('png', '数式.png', await makePng(v, +$('pngScale').value, $('pngClear').checked));
+    status(r.error ? r.error : r.path ? '保存しました: ' + r.path : '', !!r.error);
+  } catch (e) { status('PNG にできません: ' + (e.message || e), true); }
+};
 
 /* ---------- 表から作る ---------- */
 function showTable(kind) {
@@ -421,7 +492,8 @@ async function init() {
   window.__ready = true;
   logMsg('起動が完了しました（部品 ' + ITEMS.length + '・公式 ' + FORMULAS.length + '）');
 }
-$('search').addEventListener('input', onSearch);
+$('tabSearch').addEventListener('input', onSearch);
+$('tabSearch').addEventListener('keydown', e => { if (e.key === 'Escape') { $('tabSearch').value = ''; onSearch(); $('tabSearch').blur(); } });
 window.addEventListener('pywebviewready', init);
 </script>
 </body>

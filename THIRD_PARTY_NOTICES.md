@@ -6,6 +6,7 @@ Handy Math は、次のライブラリを、配布物（実行ファイル）に
 | --- | --- | --- | --- |
 | KaTeX（フォント KaTeX_* を含む） | 0.19.1 | MIT | 数式の組版（`vendor/katex/`） |
 | MathLive | 0.111.4 | MIT | 式の編集（`vendor/mathlive.min.js`） |
+| MathJax | 3.2.2 | Apache-2.0 | SVG・PNG の書き出し（`vendor/mathjax/tex-svg-full.js`） |
 | Python | 3.10.6 | PSF License | 実行環境（実行ファイルに含む） |
 | pywebview | 6.2.1 | BSD-3-Clause | ウィンドウと WebView2 の橋渡し |
 | PyInstaller（実行ファイルを作る道具） | 6.22.3 | GPL-2.0-or-later ＋ ブートローダーの例外 | 実行ファイルの作成（生成物には、例外により、このアプリの MIT を適用できます） |
@@ -55,3 +56,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING 
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER 
 DEALINGS IN THE SOFTWARE.
+
+## Apache-2.0（MathJax）
+
+MathJax の著作権表示とライセンス全文は、配布物の `vendor/mathjax/LICENSE.txt`（Apache License 2.0）にあります。
