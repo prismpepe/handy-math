@@ -1,0 +1,273 @@
+"""数式の部品（日本語の名前 → TeX のひな形）と、表から式を作る処理。画面に依存しない。
+
+ひな形の「□」は、入力の目印。画面で Tab を押すと次の □ へ移り、そこへ打ち込める。
+TeX を知らなくても、日本語の名前（「分数」「ルート」「総和」…）で探して入れられるようにするのが目的。
+"""
+
+PH = "□"
+
+# (分類, 名前, 探すときの別名, ひな形)
+ITEMS = [
+    # --- 基本 ---
+    ("基本", "分数", "ぶんすう 割り算 わり算 フラクション", r"\frac{□}{□}"),
+    ("基本", "べき乗（上付き）", "二乗 三乗 乗 累乗 指数 上付き", r"□^{□}"),
+    ("基本", "添字（下付き）", "下付き 添え字 インデックス", r"□_{□}"),
+    ("基本", "上下の添字", "上付き 下付き 両方", r"□_{□}^{□}"),
+    ("基本", "平方根（ルート）", "ルート 根号 √ へいほうこん", r"\sqrt{□}"),
+    ("基本", "n 乗根", "立方根 ルート 根号", r"\sqrt[□]{□}"),
+    ("基本", "絶対値", "ぜったいち", r"\left| □ \right|"),
+    ("基本", "ノルム", "大きさ 長さ", r"\left\| □ \right\|"),
+    ("基本", "階乗", "かいじょう !", r"□!"),
+    ("基本", "二項係数（組合せ）", "コンビネーション 組み合わせ 選ぶ", r"\binom{□}{□}"),
+    ("基本", "日本語の文字", "テキスト 文字 説明 注釈", r"\text{□}"),
+    ("基本", "1 次式", "", r"y = ax + b"),
+    ("基本", "解の公式", "2 次方程式 二次方程式", r"x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}"),
+    # --- 総和・積分・極限 ---
+    ("総和・積分・極限", "総和（シグマ）", "シグマ 和 合計 Σ", r"\sum_{□=□}^{□} □"),
+    ("総和・積分・極限", "総積（パイ）", "パイ 積 Π", r"\prod_{□=□}^{□} □"),
+    ("総和・積分・極限", "定積分", "積分 インテグラル ∫", r"\int_{□}^{□} □ \, d□"),
+    ("総和・積分・極限", "不定積分", "積分 インテグラル ∫", r"\int □ \, d□"),
+    ("総和・積分・極限", "二重積分", "重積分 インテグラル", r"\iint_{□} □ \, d□ \, d□"),
+    ("総和・積分・極限", "周回積分", "線積分 インテグラル", r"\oint_{□} □ \, d□"),
+    ("総和・積分・極限", "極限（リミット）", "リミット lim", r"\lim_{□ \to □} □"),
+    ("総和・積分・極限", "微分（d/dx）", "ディー びぶん 導関数", r"\frac{d□}{d□}"),
+    ("総和・積分・極限", "偏微分", "へんびぶん パーシャル ∂", r"\frac{\partial □}{\partial □}"),
+    ("総和・積分・極限", "ラプラシアン", "ナブラ ∇", r"\nabla^2 □"),
+    ("総和・積分・極限", "最大・最小（max・min）", "最大 最小 マックス ミニマム", r"\max_{□} □"),
+    ("総和・積分・極限", "上限（sup）", "スープレマム 上限 下限 inf", r"\sup_{□} □"),
+    # --- 括弧 ---
+    ("括弧", "丸括弧（大）", "かっこ 括弧 ( )", r"\left( □ \right)"),
+    ("括弧", "角括弧（大）", "かっこ 括弧 [ ]", r"\left[ □ \right]"),
+    ("括弧", "波括弧（大）", "かっこ 括弧 { }", r"\left\{ □ \right\}"),
+    ("括弧", "山括弧（内積）", "かっこ 括弧 ⟨ ⟩ 内積", r"\left\langle □ , □ \right\rangle"),
+    ("括弧", "床関数", "ゆか ガウス記号 切り捨て", r"\lfloor □ \rfloor"),
+    ("括弧", "天井関数", "てんじょう 切り上げ", r"\lceil □ \rceil"),
+    ("括弧", "上に波括弧", "上かっこ ブレース", r"\overbrace{□}^{□}"),
+    ("括弧", "下に波括弧", "下かっこ ブレース", r"\underbrace{□}_{□}"),
+    # --- 演算・関係 ---
+    ("演算・関係", "かける（×）", "掛ける 乗算 かけ算", r"\times"),
+    ("演算・関係", "かける（・）", "ドット 中点", r"\cdot"),
+    ("演算・関係", "割る（÷）", "除算 わり算", r"\div"),
+    ("演算・関係", "プラスマイナス", "± 正負", r"\pm"),
+    ("演算・関係", "マイナスプラス", "∓", r"\mp"),
+    ("演算・関係", "等しくない", "≠ ノットイコール", r"\neq"),
+    ("演算・関係", "ほぼ等しい", "≈ 近似", r"\approx"),
+    ("演算・関係", "合同・恒等", "≡ 同値", r"\equiv"),
+    ("演算・関係", "比例する", "∝", r"\propto"),
+    ("演算・関係", "以下（≦）", "≤ 小なりイコール 以下", r"\leq"),
+    ("演算・関係", "以上（≧）", "≥ 大なりイコール 以上", r"\geq"),
+    ("演算・関係", "よりずっと小さい", "≪", r"\ll"),
+    ("演算・関係", "よりずっと大きい", "≫", r"\gg"),
+    ("演算・関係", "無限大", "∞ むげんだい", r"\infty"),
+    ("演算・関係", "三点リーダー（横）", "… 省略 ドット", r"\cdots"),
+    ("演算・関係", "三点リーダー（縦）", "⋮ 省略 ドット", r"\vdots"),
+    ("演算・関係", "三点リーダー（斜め）", "⋱ 省略 ドット", r"\ddots"),
+    ("演算・関係", "度", "° 角度", r"^{\circ}"),
+    ("演算・関係", "割る（余り）", "mod 剰余 あまり", r"\bmod"),
+    # --- 関数 ---
+    ("関数", "sin（正弦）", "サイン 三角関数 正弦", r"\sin □"),
+    ("関数", "cos（余弦）", "コサイン 三角関数 余弦", r"\cos □"),
+    ("関数", "tan（正接）", "タンジェント 三角関数 正接", r"\tan □"),
+    ("関数", "log（対数）", "ログ 対数", r"\log_{□} □"),
+    ("関数", "ln（自然対数）", "ログ 対数 エルエヌ", r"\ln □"),
+    ("関数", "exp（指数関数）", "イー エクスポネンシャル 指数", r"\exp(□)"),
+    ("関数", "e の x 乗", "ネイピア数 自然対数の底", r"e^{□}"),
+    ("関数", "行列式（det）", "デット 行列", r"\det □"),
+    ("関数", "最大公約数（gcd）", "ジーシーディー 公約数", r"\gcd(□, □)"),
+    ("関数", "関数の対応", "写像 f: A → B", r"f \colon □ \to □"),
+    # --- 集合・論理 ---
+    ("集合・論理", "属する（∈）", "要素 含まれる", r"\in"),
+    ("集合・論理", "属さない（∉）", "要素 含まれない", r"\notin"),
+    ("集合・論理", "部分集合（⊂）", "含む 集合", r"\subset"),
+    ("集合・論理", "部分集合（⊆）", "含む 集合 イコール", r"\subseteq"),
+    ("集合・論理", "和集合（∪）", "ユニオン 合併", r"\cup"),
+    ("集合・論理", "共通部分（∩）", "インターセクション 交わり", r"\cap"),
+    ("集合・論理", "空集合", "∅ くうしゅうごう", r"\emptyset"),
+    ("集合・論理", "集合の内包表記", "条件 集合 { | }", r"\left\{ □ \mid □ \right\}"),
+    ("集合・論理", "任意の（∀）", "すべての 全称 フォーオール", r"\forall"),
+    ("集合・論理", "存在する（∃）", "ある 存在 イグジスト", r"\exists"),
+    ("集合・論理", "ならば（⇒）", "含意 ならば", r"\Rightarrow"),
+    ("集合・論理", "同値（⇔）", "必要十分 ならば かつ", r"\Leftrightarrow"),
+    ("集合・論理", "かつ（∧）", "アンド 論理積", r"\land"),
+    ("集合・論理", "または（∨）", "オア 論理和", r"\lor"),
+    ("集合・論理", "否定（¬）", "ノット", r"\lnot"),
+    ("集合・論理", "実数・整数などの記号", "実数 整数 自然数 有理数 複素数 R Z N Q C", r"\mathbb{R}"),
+    # --- 矢印 ---
+    ("矢印", "右矢印", "→ 写像 向かう", r"\to"),
+    ("矢印", "左矢印", "←", r"\leftarrow"),
+    ("矢印", "左右矢印", "↔", r"\leftrightarrow"),
+    ("矢印", "写像（↦）", "対応 マップ", r"\mapsto"),
+    ("矢印", "上矢印", "↑", r"\uparrow"),
+    ("矢印", "下矢印", "↓", r"\downarrow"),
+    ("矢印", "文字つき右矢印", "上に文字 変換", r"\xrightarrow{□}"),
+    # --- 装飾 ---
+    ("装飾", "ベクトル（矢印）", "ベクトル 矢 → 上矢印", r"\vec{□}"),
+    ("装飾", "ベクトル（太字）", "ベクトル 太字 ボールド", r"\boldsymbol{□}"),
+    ("装飾", "平均（上線）", "バー 上線 平均", r"\overline{□}"),
+    ("装飾", "ハット（推定値）", "ハット 山 推定", r"\hat{□}"),
+    ("装飾", "チルダ", "~ ニョロ", r"\tilde{□}"),
+    ("装飾", "ドット（時間微分）", "点 時間微分", r"\dot{□}"),
+    ("装飾", "ツードット（2 階微分）", "点 2階 二階", r"\ddot{□}"),
+    ("装飾", "下線", "アンダーライン", r"\underline{□}"),
+    ("装飾", "筆記体", "カリグラフィー 花文字", r"\mathcal{□}"),
+    ("装飾", "ドイツ文字", "フラクトゥール", r"\mathfrak{□}"),
+    ("装飾", "立体（ローマン体）", "ローマン体 直立 単位", r"\mathrm{□}"),
+    ("装飾", "色をつける", "カラー 赤 色", r"{\color{red} □}"),
+    ("装飾", "枠で囲む", "ボックス 囲み 強調", r"\boxed{□}"),
+    ("装飾", "打ち消し線", "キャンセル 約分 消す", r"\cancel{□}"),
+    # --- 物理・単位 ---
+    ("物理・単位", "単位つき数値", "単位 m kg 数値", r"□ \, \mathrm{□}"),
+    ("物理・単位", "ベクトルの外積", "クロス 外積 ベクトル積", r"\vec{□} \times \vec{□}"),
+    ("物理・単位", "ベクトルの内積", "ドット 内積 スカラー積", r"\vec{□} \cdot \vec{□}"),
+    ("物理・単位", "オーム（Ω）", "抵抗 単位", r"\Omega"),
+    ("物理・単位", "ヘルツ・毎秒", "周波数 単位", r"\mathrm{s^{-1}}"),
+    ("物理・単位", "化学式（下付き）", "分子 H2O 化学", r"\mathrm{H_2O}"),
+]
+
+GREEK = [
+    ("α", "alpha", "アルファ"), ("β", "beta", "ベータ"), ("γ", "gamma", "ガンマ"), ("δ", "delta", "デルタ"),
+    ("ε", "epsilon", "イプシロン"), ("ζ", "zeta", "ゼータ"), ("η", "eta", "イータ"), ("θ", "theta", "シータ"),
+    ("ι", "iota", "イオタ"), ("κ", "kappa", "カッパ"), ("λ", "lambda", "ラムダ"), ("μ", "mu", "ミュー"),
+    ("ν", "nu", "ニュー"), ("ξ", "xi", "クサイ"), ("π", "pi", "パイ 円周率"), ("ρ", "rho", "ロー"),
+    ("σ", "sigma", "シグマ"), ("τ", "tau", "タウ"), ("υ", "upsilon", "ウプシロン"), ("φ", "phi", "ファイ"),
+    ("χ", "chi", "カイ"), ("ψ", "psi", "プサイ"), ("ω", "omega", "オメガ"),
+    ("Γ", "Gamma", "ガンマ 大文字"), ("Δ", "Delta", "デルタ 大文字 差"), ("Θ", "Theta", "シータ 大文字"),
+    ("Λ", "Lambda", "ラムダ 大文字"), ("Ξ", "Xi", "クサイ 大文字"), ("Π", "Pi", "パイ 大文字 総積"),
+    ("Σ", "Sigma", "シグマ 大文字 総和"), ("Φ", "Phi", "ファイ 大文字"), ("Ψ", "Psi", "プサイ 大文字"),
+    ("Ω", "Omega", "オメガ 大文字"),
+]
+for _ch, _name, _kana in GREEK:
+    ITEMS.append(("ギリシャ文字", "%s（%s）" % (_ch, _kana.split()[0] + ("・大文字" if _name[0].isupper() else "")),
+                  "ギリシャ " + _kana + " " + _name, "\\" + _name))
+
+CATEGORIES = ["基本", "総和・積分・極限", "括弧", "演算・関係", "関数", "集合・論理", "矢印", "装飾", "物理・単位", "ギリシャ文字"]
+
+
+def items():
+    """画面に渡す一覧。{cat, name, kw, tex}。"""
+    return [{"cat": c, "name": n, "kw": k, "tex": t} for c, n, k, t in ITEMS]
+
+
+def search(query):
+    """名前・別名・TeX に、空白で区切った語がすべて含まれる部品を返す（大文字小文字・全角半角の差は見ない）。"""
+    import unicodedata
+    def norm(s):
+        return unicodedata.normalize("NFKC", s).lower()
+    words = norm(query).split()
+    out = []
+    for it in items():
+        hay = norm(" ".join((it["name"], it["kw"], it["tex"], it["cat"])))
+        if all(w in hay for w in words):
+            out.append(it)
+    return out
+
+
+# ---------------------------------------------------------------- 表から式を作る
+
+MATRIX_KINDS = {            # 名前 → 環境
+    "丸括弧 ( )": "pmatrix", "角括弧 [ ]": "bmatrix", "波括弧 { }": "Bmatrix",
+    "縦線（行列式）| |": "vmatrix", "二重縦線 ‖ ‖": "Vmatrix", "括弧なし": "matrix",
+}
+
+
+def _clean(rows):
+    """空の末尾行・末尾列を落とす。列数は、最も長い行にそろえる。"""
+    rows = [[str(c).strip() for c in r] for r in rows]
+    while rows and not any(rows[-1]):
+        rows.pop()
+    if not rows:
+        return []
+    n = max(len(r) for r in rows)
+    rows = [r + [""] * (n - len(r)) for r in rows]
+    while n > 1 and not any(r[n - 1] for r in rows):
+        n -= 1
+        rows = [r[:n] for r in rows]
+    return rows
+
+
+def build_matrix(rows, kind="pmatrix", augmented=False):
+    """行列。kind は環境名。augmented（拡大係数行列）なら、最後の列の前に縦線を引く。"""
+    if kind not in MATRIX_KINDS.values():
+        raise ValueError("知らない行列の種類です: %s" % kind)
+    rows = _clean(rows)
+    if not rows:
+        return ""
+    body = " \\\\\n".join("  " + " & ".join(c if c else PH for c in r) for r in rows)
+    if augmented and len(rows[0]) >= 2:
+        n = len(rows[0])
+        left, right = {"pmatrix": ("(", ")"), "bmatrix": ("[", "]"), "Bmatrix": ("\\{", "\\}"),
+                       "vmatrix": ("|", "|"), "Vmatrix": ("\\|", "\\|"), "matrix": (".", ".")}[kind]
+        spec = "c" * (n - 1) + "|c"
+        return "\\left%s \\begin{array}{%s}\n%s\n\\end{array} \\right%s" % (left, spec, body, right)
+    return "\\begin{%s}\n%s\n\\end{%s}" % (kind, body, kind)
+
+
+def build_cases(rows):
+    """場合分け。各行は（式, 条件）。条件が空なら、「それ以外」とみなして otherwise にする。"""
+    rows = _clean(rows)
+    if not rows:
+        return ""
+    lines = []
+    for r in rows:
+        expr = r[0] or PH
+        cond = r[1] if len(r) > 1 else ""
+        lines.append("  %s & %s" % (expr, (cond if cond else "\\text{それ以外}") if any(r) else PH))
+    return "\\begin{cases}\n" + " \\\\\n".join(lines) + "\n\\end{cases}"
+
+
+def build_aligned(rows):
+    """式の等号そろえ。各行は（左辺, 関係と右辺）。2 列目の頭に = などを書く。"""
+    rows = _clean(rows)
+    if not rows:
+        return ""
+    lines = []
+    for r in rows:
+        left = r[0]
+        right = r[1] if len(r) > 1 else ""
+        lines.append("  %s & %s" % (left, right))
+    return "\\begin{aligned}\n" + " \\\\\n".join(lines) + "\n\\end{aligned}"
+
+
+def build_system(rows):
+    """連立方程式。1 行に 1 つの式。等号の位置をそろえる。"""
+    rows = _clean([[r[0]] if r else [""] for r in rows])
+    if not rows:
+        return ""
+    lines = []
+    for r in rows:
+        t = r[0]
+        if "=" in t:
+            a, b = t.split("=", 1)
+            lines.append("  %s &= %s" % (a.strip(), b.strip()))
+        else:
+            lines.append("  %s" % t)
+    return "\\left\\{\n\\begin{aligned}\n" + " \\\\\n".join(lines) + "\n\\end{aligned}\n\\right."
+
+
+def build_table(kind, rows, option=""):
+    """画面から呼ぶ入口。"""
+    if kind == "matrix":
+        return build_matrix(rows, option or "pmatrix", False)
+    if kind == "augmented":
+        return build_matrix(rows, option or "pmatrix", True)
+    if kind == "cases":
+        return build_cases(rows)
+    if kind == "aligned":
+        return build_aligned(rows)
+    if kind == "system":
+        return build_system(rows)
+    raise ValueError("知らない表の種類です: %s" % kind)
+
+
+def wrap_markdown(tex, mode="block"):
+    """Markdown 用。block は $$ … $$、inline は $…$（1 行にする）、fence は ```math。"""
+    tex = tex.strip()
+    if mode == "inline":
+        return "$" + " ".join(tex.split()) + "$"
+    if mode == "fence":
+        return "```math\n" + tex + "\n```"
+    return "$$\n" + tex + "\n$$"
+
+
+def remaining_placeholders(tex):
+    return tex.count(PH)

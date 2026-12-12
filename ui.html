@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__APP_NAME__ v__APP_VERSION__</title>
+<style>
+:root { --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --border: #d0d7de; --panel: #f6f8fa; --accent: #1f6feb; --accent-fg: #fff; --warn: #9a6700; --warn-bg: #fff8c5; --danger: #cf222e; --ph: #d29922; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8b949e; --border: #30363d; --panel: #161b22; --accent: #2f81f7; --warn: #e3b341; --warn-bg: #3a2f10; --danger: #ff7b72; --ph: #e3b341; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 "Yu Gothic UI", "Segoe UI", sans-serif; display: flex; flex-direction: column; }
+button, select, input, textarea { font: inherit; color: var(--fg); }
+button { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+select, input[type=text], input[type=number], textarea { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; }
+#toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 6px; padding: 10px 12px 0; border-bottom: 1px solid var(--border); background: var(--panel); }
+#cats { display: flex; flex-wrap: wrap; gap: 4px 3px; flex: 1 1 100%; order: 9; background: var(--bg); border: 1px solid var(--border); border-radius: 0 8px 0 0; padding: 6px 8px; margin-top: 6px; }
+#cats .cat { border: 1px solid var(--border); border-radius: 6px; padding: 3px 12px; font-weight: 600; color: var(--muted); }
+#cats .cat:hover { color: var(--fg); }
+#cats .cat.on { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+#cats .cat.tbl { border-style: dashed; }
+h1 { margin: 0 8px 6px 0; font-size: 18px; }
+#search { width: 260px; padding: 4px 12px; border-radius: 16px; margin-bottom: 6px; }
+#btnAbout { margin: 0 0 6px auto; }
+#main { flex: 1; min-height: 0; display: flex; }
+#left { flex: none; width: 460px; min-width: 300px; border-right: 1px solid var(--border); padding: 10px 12px; overflow: auto; }
+#right { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.item { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; padding: 6px 4px; min-height: 62px; text-align: center; background: var(--bg); }
+.item .f { min-height: 30px; display: flex; align-items: center; justify-content: center; max-width: 100%; overflow: hidden; font-size: 15px; }
+.item .n { font-size: 12px; color: var(--muted); line-height: 1.25; }
+.item:hover .n { color: var(--fg); }
+.none { color: var(--muted); padding: 12px 4px; }
+.hint { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 0 8px; }
+#preview { flex: 1; min-height: 120px; overflow: auto; padding: 18px 24px; display: flex; align-items: center; justify-content: center; font-size: 1.35em; }
+#preview .katex-display { margin: 0; }
+#preview .empty { color: var(--muted); font-size: 14px; }
+#err { color: var(--danger); font-size: 13px; padding: 0 14px 6px; min-height: 1.5em; white-space: pre-wrap; }
+#codewrap { border-top: 1px solid var(--border); padding: 8px 12px; background: var(--panel); }
+#code { width: 100%; height: 150px; resize: vertical; font: 14px/1.5 Consolas, "BIZ UDGothic", monospace; }
+.codebar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
+.codebar .grow { flex: 1; }
+#status { font-size: 12px; color: var(--muted); padding: 4px 12px; border-top: 1px solid var(--border); min-height: 24px; }
+#status.warn { color: var(--warn); background: var(--warn-bg); }
+/* 表で入れる */
+#tbl h2 { margin: 0 0 6px; font-size: 17px; }
+#tbl .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
+#tbl .row label { display: flex; align-items: center; gap: 4px; }
+#grid { border-collapse: collapse; margin: 6px 0; }
+#grid th { font-size: 12px; font-weight: 600; color: var(--muted); padding: 2px 4px; text-align: center; }
+#grid td { padding: 0; }
+#grid input { width: 74px; border-radius: 0; margin: -1px 0 0 -1px; font: 14px Consolas, "BIZ UDGothic", monospace; }
+#grid.wide input { width: 150px; }
+#tblPrev { border: 1px solid var(--border); border-radius: 6px; padding: 8px; min-height: 60px; overflow: auto; display: flex; align-items: center; justify-content: center; margin: 6px 0; }
+dialog { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); max-width: 640px; }
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog pre { white-space: pre-wrap; font-size: 12px; max-height: 50vh; overflow: auto; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <h1>__APP_NAME__</h1>
+  <input id="search" type="text" placeholder="数式の部品を探す（例: 分数・ルート・アルファ）" autocomplete="off">
+  <button id="btnAbout" title="このアプリについて">ⓘ</button>
+  <div id="cats"></div>
+</div>
+<div id="main">
+  <div id="left">
+    <div id="palette">
+      <p class="hint" id="palHint">部品を押すと、右の入力欄へ入ります。<b>□</b> の所は、<b>Tab</b> キーで次へ移って打ち込めます。文字を選んでから押すと、その文字が最初の □ に入ります。</p>
+      <div id="items"></div>
+    </div>
+    <div id="tbl" hidden>
+      <h2 id="tblTitle"></h2>
+      <p class="hint" id="tblHint"></p>
+      <div class="row">
+        <label id="optWrap">括弧: <select id="tblOpt"></select></label>
+        <label>行 <input id="tblRows" type="number" min="1" max="12" value="3" style="width:4em"></label>
+        <label>列 <input id="tblCols" type="number" min="1" max="12" value="3" style="width:4em"></label>
+      </div>
+      <table id="grid"></table>
+      <div id="tblPrev"></div>
+      <div class="row"><button id="tblInsert" class="primary">この式を入力欄へ入れる</button><button id="tblClear">表を空にする</button></div>
+      <p class="hint">Excel などで選んだ表を、左上のセルへ貼り付けられます（Ctrl+V）。空のセルは □ になります。</p>
+    </div>
+  </div>
+  <div id="right">
+    <div id="preview"><span class="empty">ここに、数式が表示されます</span></div>
+    <div id="err"></div>
+    <div id="codewrap">
+      <textarea id="code" spellcheck="false" placeholder="ここに TeX のコードが入ります。直接書いても、左の部品から入れてもかまいません。"></textarea>
+      <div class="codebar">
+        <button id="btnCopy" class="primary" title="TeX のコードを、そのままコピーします">TeX をコピー</button>
+        <select id="mdMode" title="Markdown に貼る形">
+          <option value="block">Markdown: $$ … $$（独立した行）</option>
+          <option value="inline">Markdown: $…$（文中）</option>
+          <option value="fence">Markdown: ```math</option>
+        </select>
+        <button id="btnCopyMd">Markdown 用にコピー</button>
+        <button id="btnSave">.md 保存</button>
+        <button id="btnLoad">読み込む</button>
+        <span class="grow"></span>
+        <button id="btnClear">全部消す</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="status"></div>
+<dialog id="dlgAbout"><h2 id="aboutTitle"></h2><p id="aboutRepo"></p><pre id="aboutNotices"></pre><form method="dialog"><button>閉じる</button></form></dialog>
+<script>
+const PH = '□';
+let katex = null, ITEMS = [], CATS = [], MKINDS = {}, curCat = '基本';
+const $ = id => document.getElementById(id);
+const api = () => pywebview.api;
+
+const TABLES = {
+  matrix:    { label: '行列', hint: '行と列の数を決めて、数を打ち込みます。分数や x^2 のような式も書けます。', opt: true },
+  augmented: { label: '拡大係数行列', hint: '連立方程式の係数を並べた行列です。最後の列の前に、縦線が入ります。', opt: true },
+  system:    { label: '連立方程式', hint: '1 行に 1 つの式を書きます（例: 2x + y = 5）。等号の位置が、そろいます。', heads: ['式'] },
+  cases:     { label: '場合分け', hint: '左に式、右に条件を書きます。条件を空にすると「それ以外」になります。', heads: ['式', '条件'], fixedCols: 2 },
+  aligned:   { label: '式の等号そろえ', hint: '左に左辺、右に「= 右辺」を書きます。等号の位置が、そろいます。', heads: ['左辺', '= 右辺'], fixedCols: 2 },
+};
+let tblKind = 'matrix';
+
+function texPrev(t) {                                                // □ は、描くときだけ \square にする（\text の中は、$ で数式に切り替える）
+  t = t.replace(/\\text\{([^{}]*)\}/g, (m, a) => '\\text{' + a.split(PH).join('$\\square$') + '}');
+  return t.split(PH).join('\\square ');
+}
+function render(el, tex, display) {
+  katex.render(texPrev(tex), el, { displayMode: !!display, throwOnError: true, strict: 'ignore', trust: false, output: 'html' });
+}
+function status(msg, warn) { const s = $('status'); s.textContent = msg || ''; s.className = warn ? 'warn' : ''; }
+
+/* ---------- 部品の一覧 ---------- */
+function buildCats() {
+  const box = $('cats'); box.textContent = '';
+  const add = (key, label, cls) => {
+    const b = document.createElement('button'); b.className = 'cat ' + (cls || ''); b.textContent = label; b.dataset.k = key;
+    b.onclick = () => { $('search').value = ''; showCat(key); }; box.appendChild(b);
+  };
+  CATS.forEach(c => add(c, c));
+  Object.keys(TABLES).forEach(k => add('tbl:' + k, TABLES[k].label, 'tbl'));
+}
+function markCat(key) { document.querySelectorAll('#cats .cat').forEach(b => b.classList.toggle('on', b.dataset.k === key)); }
+function showCat(key) {
+  curCat = key; markCat(key);
+  if (key.startsWith('tbl:')) { showTable(key.slice(4)); return; }
+  $('tbl').hidden = true; $('palette').hidden = false;
+  drawItems(ITEMS.filter(i => i.cat === key), '');
+}
+function drawItems(list, q) {
+  const box = $('items'); box.textContent = '';
+  if (!list.length) { const d = document.createElement('div'); d.className = 'none'; d.textContent = '「' + q + '」に合う部品はありません。別の言い方（例: 「ルート」→「平方根」）でお試しください。'; box.appendChild(d); return; }
+  for (const it of list) {
+    const b = document.createElement('button'); b.className = 'item'; b.title = it.tex;
+    const f = document.createElement('div'); f.className = 'f';
+    try { render(f, it.tex, false); } catch (e) { f.textContent = it.tex; }
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = it.name;
+    b.append(f, n); b.onclick = () => insertTex(it.tex); box.appendChild(b);
+  }
+}
+function onSearch() {
+  const q = $('search').value.trim();
+  if (!q) { showCat(curCat.startsWith('tbl:') ? '基本' : curCat); return; }
+  $('tbl').hidden = true; $('palette').hidden = false; markCat('');
+  const norm = s => s.normalize('NFKC').toLowerCase();
+  const words = norm(q).split(/\s+/);
+  drawItems(ITEMS.filter(i => { const h = norm(i.name + ' ' + i.kw + ' ' + i.tex + ' ' + i.cat); return words.every(w => h.includes(w)); }), q);
+}
+
+/* ---------- 入力欄 ---------- */
+function insertTex(tex) {
+  const ta = $('code'); ta.focus();
+  const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
+  let text = tex;
+  if (sel && text.includes(PH)) text = text.replace(PH, sel);      // 選んでいた文字は、最初の □ に入れる
+  const start = ta.selectionStart;
+  document.execCommand('insertText', false, text);                  // 元に戻す（Ctrl+Z）が効くように
+  const first = text.indexOf(PH);
+  if (first >= 0 && !(sel && tex.includes(PH))) ta.setSelectionRange(start + first, start + first + 1);
+  else if (sel && text.includes(PH)) { const p = text.indexOf(PH); if (p >= 0) ta.setSelectionRange(start + p, start + p + 1); else ta.setSelectionRange(start + text.length, start + text.length); }
+  update();
+}
+function nextPh(back) {
+  const ta = $('code'), v = ta.value;
+  let i;
+  if (!back) { i = v.indexOf(PH, ta.selectionEnd); if (i < 0) i = v.indexOf(PH); }
+  else { i = ta.selectionStart > 0 ? v.lastIndexOf(PH, ta.selectionStart - 1) : -1; if (i < 0) i = v.lastIndexOf(PH); }
+  if (i < 0) return false;
+  ta.setSelectionRange(i, i + 1); return true;
+}
+let tmr = 0;
+function update() {
+  clearTimeout(tmr); tmr = setTimeout(draw, 120);
+  clearTimeout(window._sv); window._sv = setTimeout(() => api().set_prefs({ draft: $('code').value.slice(0, 20000) }), 600);
+}
+function draw() {
+  const tex = $('code').value, pv = $('preview'), er = $('err');
+  if (!tex.trim()) { pv.innerHTML = '<span class="empty">ここに、数式が表示されます</span>'; er.textContent = ''; status(''); return; }
+  const d = document.createElement('div');
+  try { render(d, tex, true); pv.textContent = ''; pv.appendChild(d); er.textContent = ''; }
+  catch (e) { er.textContent = '数式を描けません: ' + String(e.message || e).replace(/^KaTeX parse error:\s*/, ''); }
+  const n = tex.split(PH).length - 1;
+  status(n ? '□ が ' + n + ' か所、残っています（Tab キーで移動して、打ち込んでください）' : '', !!n);
+}
+$('code').addEventListener('input', update);
+$('code').addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.ctrlKey && !e.altKey) { if ($('code').value.includes(PH)) { if (nextPh(e.shiftKey)) e.preventDefault(); } }
+});
+
+/* ---------- 出力 ---------- */
+async function copy(text, what) {
+  if (!text.trim()) { status('コピーするものがありません', true); return; }
+  const n = text.split(PH).length - 1;
+  const ok = await api().copy_text(text);
+  status(ok ? what + 'をコピーしました' + (n ? '（□ が ' + n + ' か所、残っています）' : '') : 'コピーできませんでした', !ok || !!n);
+}
+$('btnCopy').onclick = () => copy($('code').value.trim(), 'TeX のコード');
+$('btnCopyMd').onclick = async () => copy(await api().wrap_markdown($('code').value, $('mdMode').value), 'Markdown 用の形で');
+$('mdMode').onchange = () => api().set_prefs({ mdMode: $('mdMode').value });
+$('btnSave').onclick = async () => {
+  const t = $('code').value.trim(); if (!t) { status('保存するものがありません', true); return; }
+  const r = await api().save_text('数式.md', await api().wrap_markdown(t, $('mdMode').value));
+  status(r.error ? r.error : r.path ? '保存しました: ' + r.path : '', !!r.error);
+};
+$('btnLoad').onclick = async () => {
+  const r = await api().open_text(); if (r.error) { status(r.error, true); return; } if (!r.path) return;
+  let t = r.text.trim();
+  const m = t.match(/^\$\$\s*([\s\S]*?)\s*\$\$$/) || t.match(/^```math\s*([\s\S]*?)\s*```$/) || t.match(/^\$([^\n$]+)\$$/);
+  $('code').value = m ? m[1] : t; update(); status('読み込みました: ' + r.path);
+};
+$('btnClear').onclick = () => { $('code').value = ''; update(); $('code').focus(); };
+
+/* ---------- 表で入れる ---------- */
+function showTable(kind) {
+  tblKind = kind; const T = TABLES[kind];
+  $('palette').hidden = true; $('tbl').hidden = false;
+  $('tblTitle').textContent = T.label; $('tblHint').textContent = T.hint;
+  $('optWrap').style.display = T.opt ? '' : 'none';
+  const cols = T.fixedCols || (T.heads ? T.heads.length : null);
+  if (cols) { $('tblCols').value = cols; $('tblCols').disabled = true; } else { $('tblCols').disabled = false; if (+$('tblCols').value < 2 && kind === 'augmented') $('tblCols').value = 3; }
+  buildGrid(); tblUpdate();
+}
+function gridData() { return [...document.querySelectorAll('#grid tbody tr')].map(tr => [...tr.querySelectorAll('input')].map(i => i.value)); }
+function buildGrid(keep) {
+  const T = TABLES[tblKind], old = keep || gridData();
+  const R = Math.max(1, Math.min(12, +$('tblRows').value || 1)), C = Math.max(1, Math.min(12, +$('tblCols').value || 1));
+  const g = $('grid'); g.textContent = ''; g.className = T.heads ? 'wide' : '';
+  if (T.heads) { const tr = g.createTHead().insertRow(); T.heads.forEach(h => { const th = document.createElement('th'); th.textContent = h; tr.appendChild(th); }); }
+  const tb = g.createTBody();
+  for (let r = 0; r < R; r++) {
+    const tr = tb.insertRow();
+    for (let c = 0; c < C; c++) {
+      const td = tr.insertCell(), i = document.createElement('input'); i.type = 'text'; i.spellcheck = false;
+      i.value = (old[r] && old[r][c]) || ''; i.dataset.r = r; i.dataset.c = c;
+      i.oninput = tblUpdate;
+      i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const n = document.querySelector(`#grid input[data-r="${r + 1}"][data-c="${c}"]`); (n || i).focus(); } };
+      i.onpaste = e => {
+        const t = (e.clipboardData || window.clipboardData).getData('text');
+        if (!/[\t\n]/.test(t.trim())) return;
+        e.preventDefault();
+        const lines = t.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l => l.split('\t'));
+        const data = gridData();
+        lines.forEach((l, dr) => l.forEach((v, dc) => { const rr = r + dr, cc = c + dc; if (rr < 12 && cc < 12) { while (data.length <= rr) data.push([]); data[rr][cc] = v; } }));
+        $('tblRows').value = Math.min(12, Math.max(R, data.length));
+        if (!TABLES[tblKind].fixedCols && !TABLES[tblKind].heads) $('tblCols').value = Math.min(12, Math.max(C, ...data.map(x => x.length)));
+        buildGrid(data); tblUpdate();
+      };
+      td.appendChild(i);
+    }
+  }
+}
+async function tblTex() {
+  const r = await api().build_table(tblKind, gridData(), $('tblOpt').value);
+  return r.error ? '' : r.tex;
+}
+async function tblUpdate() {
+  const tex = await tblTex(), el = $('tblPrev');
+  if (!tex) { el.textContent = '（表に書くと、ここに式が出ます）'; return; }
+  try { el.textContent = ''; const d = document.createElement('div'); render(d, tex, true); el.appendChild(d); } catch (e) { el.textContent = '描けません: ' + e.message; }
+}
+$('tblRows').onchange = () => { buildGrid(); tblUpdate(); };
+$('tblCols').onchange = () => { buildGrid(); tblUpdate(); };
+$('tblOpt').onchange = tblUpdate;
+$('tblClear').onclick = () => { document.querySelectorAll('#grid input').forEach(i => i.value = ''); tblUpdate(); };
+$('tblInsert').onclick = async () => {
+  const tex = await tblTex(); if (!tex) { status('表に、何か書いてください', true); return; }
+  insertTex(tex); $('code').focus();
+};
+
+/* ---------- このアプリについて ---------- */
+$('btnAbout').onclick = async () => {
+  const i = await api().get_info(); $('aboutTitle').textContent = i.name + ' v' + i.version;
+  $('aboutRepo').textContent = i.repo; $('aboutNotices').textContent = await api().get_notices(); $('dlgAbout').showModal();
+};
+
+/* ---------- 起動 ---------- */
+async function init() {
+  const k = await api().get_katex();
+  const st = document.createElement('style'); st.textContent = k.css; document.head.appendChild(st);
+  const sc = document.createElement('script'); sc.textContent = k.js; document.head.appendChild(sc);
+  katex = window.katex;
+  const d = await api().get_items(); ITEMS = d.items; CATS = d.categories; MKINDS = d.matrix_kinds;
+  for (const [name, env] of Object.entries(MKINDS)) { const o = document.createElement('option'); o.value = env; o.textContent = name; $('tblOpt').appendChild(o); }
+  buildCats(); showCat('基本');
+  const p = await api().get_prefs();
+  if (p.mdMode) $('mdMode').value = p.mdMode;
+  if (p.draft) $('code').value = p.draft;
+  draw(); $('code').focus();
+  window.__ready = true;
+}
+$('search').addEventListener('input', onSearch);
+window.addEventListener('pywebviewready', init);
+</script>
+</body>
+</html>
