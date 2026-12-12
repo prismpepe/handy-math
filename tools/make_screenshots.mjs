@@ -45,6 +45,45 @@ try {
   await until('window.__ready === true', 30);
   await ev('document.getElementById("mf").blur(); null');
 
+  // gallery: README の一覧用。メニュー（部品 10・公式 7・表 5）ごとに 1 枚（node tools/make_screenshots.mjs gallery）
+  if (process.argv[2] === 'gallery') {
+    const parts = [
+      ['parts-basic', '基本', String.raw`x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`],
+      ['parts-sum', '総和・積分・極限', String.raw`\sum_{k=1}^{n} k = \frac{n(n+1)}{2}`],
+      ['parts-bracket', '括弧', String.raw`\left\{ x \mid x > 0 \right\},\ \lVert v \rVert,\ \lfloor x \rfloor`],
+      ['parts-ops', '演算・関係', String.raw`a \times b \neq c \div d,\quad x \leq y \approx z`],
+      ['parts-func', '関数', String.raw`\sin^2\theta + \cos^2\theta = 1,\quad \log_2 8 = 3`],
+      ['parts-set', '集合・論理', String.raw`A \cup B \subset C,\quad \forall x \in \mathbb{R},\ \exists y`],
+      ['parts-arrow', '矢印', String.raw`A \Rightarrow B \iff C,\quad x \to \infty`],
+      ['parts-deco', '装飾', String.raw`\hat{x},\ \bar{y},\ \vec{v},\ \dot{a},\ \tilde{z}`],
+      ['parts-unit', '物理・単位', String.raw`F = ma,\quad 5\,\mathrm{kg\cdot m/s^2}`],
+      ['parts-greek', 'ギリシャ文字', String.raw`\alpha + \beta = \gamma,\quad \Delta\theta = \omega t`],
+    ];
+    for (const [name, key, tex] of parts) { await cat('部品'); await setTex(tex); await tab(key); await ev('document.getElementById("mf").blur(); null'); await shot(name); }
+    const forms = [['formulas-algebra', '代数・方程式'], ['formulas-calculus', '微分・積分'], ['formulas-trig', '三角関数'], ['formulas-series', '数列・級数'], ['formulas-stats', '確率・統計'], ['formulas-linalg', '線形代数'], ['formulas-physics', '物理']];
+    for (const [name, key] of forms) {
+      await cat('公式・例'); await tab('f:' + key); await setTex('');
+      await ev(`document.querySelector('#items .item').click(); null`); await sleep(700);
+      await ev('document.getElementById("mf").blur(); null'); await shot(name);
+    }
+    const tables = [
+      ['table-matrix', 'matrix', 3, [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9']]],
+      ['table-augmented', 'augmented', 2, [['2', '1', '5'], ['1', '-1', '1']]],
+      ['table-system', 'system', 2, [['2x + y = 5'], ['x - y = 1']]],
+      ['table-cases', 'cases', 2, [['x^2', 'x ≥ 0'], ['-x', 'x < 0']]],
+      ['table-aligned', 'aligned', 2, [['(x+1)^2', '= x^2 + 2x + 1'], ['', '= (x+1)(x+1)']]],
+    ];
+    for (const [name, key, rows, data] of tables) {
+      await setTex(''); await cat('表から作る'); await tab('tbl:' + key);
+      await ev(`(() => { const r = document.getElementById('tblRows'); r.value = ${rows}; r.dispatchEvent(new Event('input')); r.dispatchEvent(new Event('change')); })(); null`); await sleep(400);
+      await ev(`${JSON.stringify(data)}.forEach((r, y) => r.forEach((v, x) => { const e = document.querySelector('#grid input[data-r="' + y + '"][data-c="' + x + '"]'); if (e) { e.value = v; e.dispatchEvent(new Event('input')); } })); null`);
+      await sleep(600);
+      await ev(`document.getElementById('tblInsert').click(); null`); await sleep(600);
+      await ev('document.getElementById("mf").blur(); null'); await shot(name);
+    }
+    stop(); process.exit(0);
+  }
+
   // 1. 部品と、式（解の公式）
   await setTex(String.raw`x=\frac{-b\pm\sqrt{b^2-4ac}}{2a}`);
   await tab('基本');
@@ -66,32 +105,12 @@ try {
   await sleep(600);
   await shot('table');
 
-  // 4b. 表から作る（場合分け）。直前の式を消し、2 行だけ書く
-  await setTex('');
-  await cat('表から作る');
-  await ev(`document.querySelector('#tabs .tab[data-k="tbl:cases"]').click(); null`);
-  await sleep(500);
-  await ev(`document.getElementById('tblRows').value = 2; document.getElementById('tblRows').dispatchEvent(new Event('input')); document.getElementById('tblRows').dispatchEvent(new Event('change')); null`);
-  await sleep(400);
-  await ev(`[['x^2','x ≥ 0'],['-x','x < 0']].forEach((r, y) => r.forEach((v, x) => { const e = document.querySelector('#grid input[data-r="' + y + '"][data-c="' + x + '"]'); e.value = v; e.dispatchEvent(new Event('input')); })); null`);
-  await sleep(600);
-  await ev(`document.getElementById('tblInsert').click(); null`);
-  await sleep(600);
-  await ev('mf.blur(); null');
-  await sleep(400);
-  await shot('cases');
-
   // 4c. 部品を探す（検索）
   await cat('部品');
   await ev(`document.getElementById('tabSearch').value = '積分'; onSearch(); null`);
   await sleep(600);
   await shot('search');
   await ev(`document.getElementById('tabSearch').value = ''; onSearch(); null`);
-
-  // 4d. ギリシャ文字
-  await tab('ギリシャ文字');
-  await setTex(String.raw`\alpha + \beta = \gamma, \quad \Delta\theta = \omega t`);
-  await shot('greek');
 
   // 5. 空欄の警告と、選んだ部分を部品へ入れる
   await cat('部品');

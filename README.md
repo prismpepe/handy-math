@@ -25,18 +25,71 @@ Python と pywebview で作り、数式の組版は [KaTeX](https://katex.org/)�
 
 画像をクリックすると大きく見られます。
 
+### 部品（10 グループ）
+
 <table>
 <tr>
-<td align="center"><a href="docs/images/HandyMath-parts.png"><img src="docs/images/HandyMath-parts.png" width="230" alt="部品"></a><br>部品</td>
-<td align="center"><a href="docs/images/HandyMath-search.png"><img src="docs/images/HandyMath-search.png" width="230" alt="部品を探す"></a><br>部品を探す</td>
-<td align="center"><a href="docs/images/HandyMath-greek.png"><img src="docs/images/HandyMath-greek.png" width="230" alt="ギリシャ文字"></a><br>ギリシャ文字</td>
-<td align="center"><a href="docs/images/HandyMath-formulas.png"><img src="docs/images/HandyMath-formulas.png" width="230" alt="公式・例"></a><br>公式・例</td>
+<td align="center"><a href="docs/images/HandyMath-parts-basic.png"><img src="docs/images/HandyMath-parts-basic.png" width="230" alt="基本"></a><br>基本</td>
+<td align="center"><a href="docs/images/HandyMath-parts-sum.png"><img src="docs/images/HandyMath-parts-sum.png" width="230" alt="総和・積分・極限"></a><br>総和・積分・極限</td>
+<td align="center"><a href="docs/images/HandyMath-parts-bracket.png"><img src="docs/images/HandyMath-parts-bracket.png" width="230" alt="括弧"></a><br>括弧</td>
+<td align="center"><a href="docs/images/HandyMath-parts-ops.png"><img src="docs/images/HandyMath-parts-ops.png" width="230" alt="演算・関係"></a><br>演算・関係</td>
 </tr>
 <tr>
-<td align="center"><a href="docs/images/HandyMath-table.png"><img src="docs/images/HandyMath-table.png" width="230" alt="表から作る（行列）"></a><br>表から作る（行列）</td>
-<td align="center"><a href="docs/images/HandyMath-cases.png"><img src="docs/images/HandyMath-cases.png" width="230" alt="表から作る（場合分け）"></a><br>表から作る（場合分け）</td>
+<td align="center"><a href="docs/images/HandyMath-parts-func.png"><img src="docs/images/HandyMath-parts-func.png" width="230" alt="関数"></a><br>関数</td>
+<td align="center"><a href="docs/images/HandyMath-parts-set.png"><img src="docs/images/HandyMath-parts-set.png" width="230" alt="集合・論理"></a><br>集合・論理</td>
+<td align="center"><a href="docs/images/HandyMath-parts-arrow.png"><img src="docs/images/HandyMath-parts-arrow.png" width="230" alt="矢印"></a><br>矢印</td>
+<td align="center"><a href="docs/images/HandyMath-parts-deco.png"><img src="docs/images/HandyMath-parts-deco.png" width="230" alt="装飾"></a><br>装飾</td>
+</tr>
+<tr>
+<td align="center"><a href="docs/images/HandyMath-parts-unit.png"><img src="docs/images/HandyMath-parts-unit.png" width="230" alt="物理・単位"></a><br>物理・単位</td>
+<td align="center"><a href="docs/images/HandyMath-parts-greek.png"><img src="docs/images/HandyMath-parts-greek.png" width="230" alt="ギリシャ文字"></a><br>ギリシャ文字</td>
+<td></td>
+<td></td>
+</tr>
+</table>
+
+### 公式・例（7 グループ）
+
+<table>
+<tr>
+<td align="center"><a href="docs/images/HandyMath-formulas-algebra.png"><img src="docs/images/HandyMath-formulas-algebra.png" width="230" alt="代数・方程式"></a><br>代数・方程式</td>
+<td align="center"><a href="docs/images/HandyMath-formulas-calculus.png"><img src="docs/images/HandyMath-formulas-calculus.png" width="230" alt="微分・積分"></a><br>微分・積分</td>
+<td align="center"><a href="docs/images/HandyMath-formulas-trig.png"><img src="docs/images/HandyMath-formulas-trig.png" width="230" alt="三角関数"></a><br>三角関数</td>
+<td align="center"><a href="docs/images/HandyMath-formulas-series.png"><img src="docs/images/HandyMath-formulas-series.png" width="230" alt="数列・級数"></a><br>数列・級数</td>
+</tr>
+<tr>
+<td align="center"><a href="docs/images/HandyMath-formulas-stats.png"><img src="docs/images/HandyMath-formulas-stats.png" width="230" alt="確率・統計"></a><br>確率・統計</td>
+<td align="center"><a href="docs/images/HandyMath-formulas-linalg.png"><img src="docs/images/HandyMath-formulas-linalg.png" width="230" alt="線形代数"></a><br>線形代数</td>
+<td align="center"><a href="docs/images/HandyMath-formulas-physics.png"><img src="docs/images/HandyMath-formulas-physics.png" width="230" alt="物理"></a><br>物理</td>
+<td></td>
+</tr>
+</table>
+
+### 表から作る（5 種類）
+
+<table>
+<tr>
+<td align="center"><a href="docs/images/HandyMath-table-matrix.png"><img src="docs/images/HandyMath-table-matrix.png" width="230" alt="行列"></a><br>行列</td>
+<td align="center"><a href="docs/images/HandyMath-table-augmented.png"><img src="docs/images/HandyMath-table-augmented.png" width="230" alt="拡大係数行列"></a><br>拡大係数行列</td>
+<td align="center"><a href="docs/images/HandyMath-table-system.png"><img src="docs/images/HandyMath-table-system.png" width="230" alt="連立方程式"></a><br>連立方程式</td>
+<td align="center"><a href="docs/images/HandyMath-table-cases.png"><img src="docs/images/HandyMath-table-cases.png" width="230" alt="場合分け"></a><br>場合分け</td>
+</tr>
+<tr>
+<td align="center"><a href="docs/images/HandyMath-table-aligned.png"><img src="docs/images/HandyMath-table-aligned.png" width="230" alt="式の等号そろえ"></a><br>式の等号そろえ</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</table>
+
+### そのほか
+
+<table>
+<tr>
+<td align="center"><a href="docs/images/HandyMath-search.png"><img src="docs/images/HandyMath-search.png" width="230" alt="部品を探す"></a><br>部品を探す</td>
 <td align="center"><a href="docs/images/HandyMath-placeholder.png"><img src="docs/images/HandyMath-placeholder.png" width="230" alt="空欄の警告"></a><br>空欄の警告</td>
 <td align="center"><a href="docs/images/HandyMath-fav.png"><img src="docs/images/HandyMath-fav.png" width="230" alt="★ よく使う"></a><br>★ よく使う</td>
+<td></td>
 </tr>
 </table>
 
