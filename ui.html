@@ -115,7 +115,10 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
       <ul id="howto">
         <li>式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</li>
         <li>打ち方: <b>/</b> で分数、<b>^</b> で上付き、<b>_</b> で下付き、<b>sqrt</b> で平方根、<b>pi</b> で π。</li>
-        <li>矢印キーで、式の中を動けます。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</li>
+        <li>式の中は、<b>クリック</b>でカーソルを置けます。ドラッグか <b>Shift+クリック</b> で範囲を選べます（矢印キーでも動けます）。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</li>
+        <li id="selLi" hidden>いま式の一部を選んでいます。左の部品を押すと、選んだ部分が部品の
+          <select id="selTo" title="部品に空欄（□）が複数あるとき、選んだ部分を入れる場所"><option value="1">1 番目</option><option value="2">2 番目</option><option value="3">3 番目</option><option value="last">最後</option></select>
+          の □ に入ります（例: 分数なら、1 番目＝分子、2 番目＝分母）。</li>
       </ul>
       <span class="grow"></span><button id="btnLoad">TeX 読み込み</button><button id="btnClear">全部消す</button></div>
     <math-field id="mf" math-virtual-keyboard-policy="manual"></math-field>
@@ -299,24 +302,30 @@ window.addEventListener('focus', () => { if (window.__ready) syncFavs(); });
 
 /* ---------- 式（MathLive） ---------- */
 function phCount() { return (mf.value.match(/\\placeholder/g) || []).length; }
-function toMl(tex, hasSel) {                                         // 部品の □ を、MathLive の空欄にする。選んでいた部分は、最初の □ へ
-  let first = true;
-  return tex.replace(/□/g, () => { if (first && hasSel) { first = false; return '#@'; } first = false; return '#?'; });
+function toMl(tex, hasSel, which) {                                  // 部品の □ を、MathLive の空欄にする。選んでいた部分は、which 番目（'last' は最後）の □ へ
+  const total = (tex.match(/□/g) || []).length;
+  const target = which === 'last' ? total : Math.min(Math.max(+which || 1, 1), total);
+  let i = 0;
+  return tex.replace(/□/g, () => { i++; return hasSel && i === target ? '#@' : '#?'; });
 }
 function hasSelection() { const r = mf.selection && mf.selection.ranges && mf.selection.ranges[0]; return !!r && r[0] !== r[1]; }
 function insertTex(tex) {
   mf.focus();
-  mf.insert(toMl(tex, hasSelection()), { format: 'latex', selectionMode: 'placeholder', insertionMode: 'replaceSelection' });
+  mf.insert(toMl(tex, hasSelection(), $('selTo').value), { format: 'latex', selectionMode: 'placeholder', insertionMode: 'replaceSelection' });
   onChange();
 }
 function onChange() {
   const v = mf.value, n = phCount();
+  updateSelInfo();
   if (document.activeElement !== $('codeView')) $('codeView').value = v;   // コード欄を打っている最中は、書き換えない
   $('warn').classList.toggle('on', n > 0);
   $('warnText').textContent = '空欄（□）が ' + n + ' か所残っています。入力するか、消してください。';
   if (n === 0 && $('status').classList.contains('warn')) status('');
   clearTimeout(window._sv); window._sv = setTimeout(() => api().set_prefs({ draft: v.slice(0, 20000) }), 600);
 }
+function updateSelInfo() { $('selLi').hidden = !hasSelection(); }
+// 部品のボタンを押しても、式の選択が外れないようにする（ボタンへ焦点が移らない）
+document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('#palette .item, #palette .star')) e.preventDefault(); });
 function nextPlaceholder() { mf.focus(); mf.executeCommand('moveToNextPlaceholder'); }
 
 /* ---------- 出力 ---------- */
@@ -505,6 +514,7 @@ async function init() {
   mf = $('mf');
   await customElements.whenDefined('math-field');
   mf.addEventListener('input', onChange);
+  mf.addEventListener('selection-change', updateSelInfo); mf.addEventListener('input', updateSelInfo);
   const d = await api().get_items(); ITEMS = d.items; FORMULAS = d.formulas; CATS = d.categories; FCATS = d.formula_categories; MKINDS = d.matrix_kinds;
   for (const [name, env] of Object.entries(MKINDS)) { const o = document.createElement('option'); o.value = env; o.textContent = name; $('tblOpt').appendChild(o); }
   const p = await api().get_prefs();
