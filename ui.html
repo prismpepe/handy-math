@@ -311,13 +311,39 @@ function hasSelection() {                                            // 式の�
   let v = ''; try { v = mf.getValue(mf.selection, 'latex'); } catch (e) { }
   return !/^(\s|\\placeholder(\{\})?)*$/.test(v);
 }
+/* 式の欄が壊れたとき（空の \begin{center}\end{center} など。MathLive の内部が壊れて、入力も消去もできなくなる）は、欄そのものを作り直す。
+   原因: サイトのサンプルを貼ると、\begin{center}…\end{center} がそのまま式になり、中身を消すと空の環境が残って壊れる。壊れた式は保存・復元されるので、
+   起動し直しても直らなかった。そこで、(1) 根もとの center は外して入れる (2) 空の環境は入れない (3) 壊れたら作り直す。 */
+const EMPTY_ENV = /^\s*\\begin\{([a-zA-Z*]+)\}\s*\\end\{\1\}\s*$/;
+function normalizeTex(v) {
+  let t = String(v == null ? '' : v);
+  for (let i = 0; i < 5; i++) { const m = t.match(/^\s*\\begin\{center\}([\s\S]*)\\end\{center\}\s*$/); if (!m) break; t = m[1].trim(); }
+  return EMPTY_ENV.test(t) ? '' : t;
+}
+function rebuildField(tex) {
+  const old = mf, nu = document.createElement('math-field');
+  nu.id = 'mf'; nu.setAttribute('math-virtual-keyboard-policy', 'manual');
+  old.replaceWith(nu); mf = nu;
+  mf.addEventListener('input', onChange); setupMouse(); setupKeys();
+  if (tex) { try { mf.value = tex; } catch (e) { } }
+  logMsg('式の欄を作り直しました');
+}
+function setMath(tex) {                                              // 式の欄へ TeX を入れる。壊れたら、作り直して入れ直す
+  const t = normalizeTex(tex);
+  try { mf.value = t; if (t === '' && mf.value !== '') throw new Error('消せない'); return; } catch (e) { }
+  rebuildField(t);
+}
 function insertTex(tex, into) {
   mf.focus();
-  mf.insert(toMl(tex, hasSelection(), into || 1), { format: 'latex', mode: 'math', selectionMode: 'placeholder', insertionMode: 'replaceSelection' });   // 直前が「日本語の文字」でも、部品は数式として入れる
+  try { mf.insert(toMl(tex, hasSelection(), into || 1), { format: 'latex', mode: 'math', selectionMode: 'placeholder', insertionMode: 'replaceSelection' }); }
+  catch (e) { rebuildField(''); mf.focus(); mf.insert(toMl(tex, false, 1), { format: 'latex', mode: 'math', selectionMode: 'placeholder', insertionMode: 'replaceSelection' }); }   // 直前が「日本語の文字」でも、部品は数式として入れる
   onChange();
 }
 function onChange() {
-  const v = mf.value, n = phCount();
+  let v = mf.value;
+  if (EMPTY_ENV.test(v)) { rebuildField(''); mf.focus(); v = ''; }                // 中身を消して、空の環境が残った（壊れる）
+  else if (/^\s*\\begin\{center\}/.test(v)) { const f = normalizeTex(v); if (f !== v) { setMath(f); v = mf.value; } }
+  const n = phCount();
   if (document.activeElement !== $('codeView')) $('codeView').value = v;   // コード欄を打っている最中は、書き換えない
   $('warn').classList.toggle('on', n > 0);
   $('warnText').textContent = '空欄（□）が ' + n + ' か所残っています。入力するか、消してください。';
@@ -389,7 +415,7 @@ function ready(what) {                                               // 空欄�
 async function copy(text, what) { const ok = await api().copy_text(text); status(ok ? what + 'をコピーしました。' : 'コピーできませんでした。', !ok); }
 $('btnCopyMd').onclick = async () => { const v = ready('コピー'); if (v) copy(await api().wrap_markdown(v, $('mdMode').value), 'Markdown 用の式'); };
 $('btnCopy').onclick = () => { const v = ready('コピー'); if (v) copy(v, 'TeX のコード'); };
-$('codeView').addEventListener('input', () => { mf.value = $('codeView').value; onChange(); });   // コード欄を直すと、式へ反映
+$('codeView').addEventListener('input', () => { setMath($('codeView').value); onChange(); });   // コード欄を直すと、式へ反映
 $('mdMode').onchange = () => api().set_prefs({ mdMode: $('mdMode').value });
 $('btnSave').onclick = async () => {
   const v = ready('保存'); if (!v) return;
@@ -406,9 +432,9 @@ $('dlgLoad').addEventListener('close', () => {
   if ($('dlgLoad').returnValue !== 'ok') return;
   const t = $('loadText').value.trim(); if (!t) return;
   const m = t.match(/^\$\$\s*([\s\S]*?)\s*\$\$$/) || t.match(/^```math\s*([\s\S]*?)\s*```$/) || t.match(/^\$([^\n$]+)\$$/);
-  mf.value = m ? m[1] : t; onChange(); mf.focus(); status('読み込みました。');
+  setMath(m ? m[1] : t); onChange(); mf.focus(); status('読み込みました。');
 });
-$('btnClear').onclick = () => { mf.value = ''; onChange(); mf.focus(); status(''); };
+$('btnClear').onclick = () => { rebuildField(''); onChange(); $('codeView').value = ''; mf.focus(); status(''); };   // 壊れていても必ず戻るよう、欄ごと作り直す
 $('btnNext').onclick = nextPlaceholder;
 
 /* ---------- 式とコード欄の境界（ドラッグで高さを変える。値は覚える） ---------- */
@@ -572,7 +598,7 @@ async function init() {
   buildCats(); showCat('基本');
   if (p.mdMode) $('mdMode').value = p.mdMode;
   if (+p.codeH > 0) setCodeH(+p.codeH);
-  if (p.draft) mf.value = p.draft;
+  if (p.draft) setMath(p.draft);
   onChange(); mf.focus();
   window.__ready = true;
   logMsg('起動が完了しました（部品 ' + ITEMS.length + '・公式 ' + FORMULAS.length + '）');

@@ -307,6 +307,28 @@ def drive():
     check("オンへ戻すと、また書かれる", ["ログを、オンにしました" in text(), api.log_info()['on']], [True, True])
     js("document.getElementById('dlgAbout').close(); setTimeout(() => { throw new Error('テスト用の例外'); }, 0); null"); time.sleep(.8)
     check("画面の例外が、ログに残る", "テスト用の例外" in text(), True)
+    # --- 式の欄が壊れる不具合（サイトのサンプルを貼る→中身を消す→入力も「全部消す」も効かなくなり、保存されて起動し直しても直らなかった）
+    import json as _json
+    clear()
+    sample = "\\begin{center}中央揃え\\end{center}"
+    js("(() => { const c = document.getElementById('codeView'); c.value = %s; c.dispatchEvent(new Event('input', { bubbles: true })); })()" % _json.dumps(sample)); settle()
+    check("center を貼っても、根もとの center は外して入る", val(), "中央揃え")
+    js("(() => { const c = document.getElementById('codeView'); c.value = '\\\\begin{center}\\\\end{center}'; c.dispatchEvent(new Event('input', { bubbles: true })); })()"); settle()
+    check("空の環境（\\begin{center}\\end{center}）は、式として入れない", val(), "")
+    item("分数")
+    check("そのあとも、部品が入る（壊れた状態にならない）", "\\frac" in val(), True)
+    clear()
+    js("mf.value = '\\\\begin{center}\\\\end{center}'; null"); settle()                         # 壊れた式を、わざと流し込む（以前の版の再現）
+    js("document.getElementById('btnClear').click(); null"); settle()
+    check("壊れた欄でも、「全部消す」で、式もコード欄も空に戻る", [val(), js("document.getElementById('codeView').value")], ["", ""])
+    item("分数")
+    check("「全部消す」のあと、部品が入る", "\\frac" in val(), True)
+    clear()
+    api.set_prefs({'draft': '\\begin{center}\\end{center}'})                                        # 以前の版が保存した、壊れた式
+    js("location.reload()") if False else None
+    js("setMath(%s); onChange(); null" % _json.dumps('\\begin{center}\\end{center}')); settle()      # 起動時の復元と同じ関数
+    check("壊れた式を復元しても、空で始まり、部品が入る", [val(), (item("分数"), "\\frac" in val())[1]], ["", True])
+    clear()
     print('RESULT %d / %d' % (sum(results), len(results)), flush=True)
     w.destroy()
 
