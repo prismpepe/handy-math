@@ -23,4 +23,4 @@ def test_配布zipは列挙どおりの中身になる():
     names = [n for _, n in make_release.FILES]
     assert "HandyMath.exe" in names and "簡易仕様書.md" in names and "LICENSE" in names
     assert not any(n.endswith((".log", "settings.json")) for n in names)
-    assert make_release.zip_name() == "HandyMath_v0.1.0.zip"
+    assert make_release.zip_name() == "HandyMath_v%s.zip" % make_release.app_version()   # 版を上げるたびに、この試験を直さなくて済むように

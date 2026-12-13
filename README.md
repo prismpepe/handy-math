@@ -1,5 +1,7 @@
 # Handy Math
 
+> **お知らせ（2026-12-14）**: v0.1.0 には、式によっては式の欄が壊れて、入力も「全部消す」もできなくなる致命的な不具合があったため、ダウンロードを取り下げました。**v0.2.0 以降をお使いください。** v0.1.0 を使っていた方は、[最新版](https://github.com/prismpepe/handy-math/releases/latest)へ更新をお願いします。式の欄が壊れたときは、アプリを閉じて、v0.2.0 を起動すれば直ります。
+
 Windows 11 向けの、数式エディタです。**TeX を知らなくても**、日本語で部品を探して、表で打ち込んで、KaTeX の数式を作れます。
 
 Python と pywebview で作り、数式の組版は [KaTeX](https://katex.org/)（Microsoft Edge の WebView2 の中で動きます）。
@@ -16,7 +18,7 @@ Python と pywebview で作り、数式の組版は [KaTeX](https://katex.org/)�
 - **表から作る**: 行列・拡大係数行列・連立方程式・場合分け・式の等号そろえは、表に書いて、式へ入れます。Excel の表も貼り付けられます。
 - **空欄（□）の入れ忘れを防ぐ**: 空欄が残っていると警告を出し、コピーと保存を止めます。「次の空欄へ」（Tab キーでも）で移れます。
 - **画像で保存**: SVG（式をパスにしたベクター。Word・PowerPoint・図形ソフトで使えます）と PNG（倍率 1〜4、背景を透明にもできる）。画面の表示とは別に MathJax で作るので、字形が少し違うことがあります。
-- **出力**: Markdown 用（`$$ … $$`・`$…$`・` ```math `）のコピーと `.md` 保存、TeX コードのコピー。Handy Markdown Editor にそのまま貼れます。TeX で書いた式の読み込みもできます。
+- **出力**: Markdown 用（`$$ … $$`・`$…$`・` ```math `）のコピーと `.md` 保存、TeX コードのコピー。Handy Markdown Editor にそのまま貼れます。TeX ファイル（.tex）の読み込みもできます（文書の中の式は、一覧から選べます）。複数行の式（align・gather・cases など）は、分類「複数行」の部品で入れ、行を足すときは Ctrl+Enter を押します。
 - **「★ よく使う」**: 部品・公式の右上の ☆ を押すと登録できます（30 個まで）。ドラッグで並べ替え。複数のウィンドウでも、互いの変更を消しません。
 - **動作の記録（ログ）**: 起動・終了・エラーだけを `%APPDATA%\HandyMath\HandyMath.log` に残します（式の中身は書きません）。右上の「ⓘ」で、オン・オフと、ログの場所を開く操作ができます。
 - 元に戻す（Ctrl+Z）が、部品を入れたあとでも効きます。入力中の式は、次に起動したときも残ります。
@@ -25,7 +27,7 @@ Python と pywebview で作り、数式の組版は [KaTeX](https://katex.org/)�
 
 画像をクリックすると大きく見られます。
 
-### 部品（10 グループ）
+### 部品（11 グループ）
 
 <table>
 <tr>
@@ -43,7 +45,7 @@ Python と pywebview で作り、数式の組版は [KaTeX](https://katex.org/)�
 <tr>
 <td align="center"><a href="docs/images/HandyMath-parts-unit.png"><img src="docs/images/HandyMath-parts-unit.png" width="230" alt="物理・単位"></a><br>物理・単位</td>
 <td align="center"><a href="docs/images/HandyMath-parts-greek.png"><img src="docs/images/HandyMath-parts-greek.png" width="230" alt="ギリシャ文字"></a><br>ギリシャ文字</td>
-<td></td>
+<td align="center"><a href="docs/images/HandyMath-multiline.png"><img src="docs/images/HandyMath-multiline.png" width="230" alt="複数行"></a><br>複数行</td>
 <td></td>
 </tr>
 </table>
