@@ -300,6 +300,17 @@ def drive():
     check("英単語を打っても、途中で記号に変わらない", bad, [])
     clear(); item("番号つきの 1 行の式（equation）"); js("mf.insert('x^2+1=5', { format: 'latex' }); null"); settle(); js(ctrl_enter); settle()
     check("入力済みの 1 行の式から行を足すと、式はそのまま残り、足す行は □ だけ（等号は付かない）", js("mf.value.replace(/\\s/g, '')"), "\\begin{gather}x^2+1=5\\\\\\placeholder{}\\end{gather}")
+    # 入力して消した欄は、□ に戻らず、空の入力欄になる。空欄と同じに警告し、出力を止める
+    for tex_, pos_ in [('x^{2}', 3), ('a_{1}', 3), ('\\sqrt{5}', 2), ('\\frac{1}{2}', 2), ('\\frac{1}{2}', 4)]:
+        clear(); js("setMath(%s); mf.focus(); mf.position = %d; mf.executeCommand('deleteBackward'); null" % (_json.dumps(tex_), pos_)); settle()
+        check("消して空になった入力欄を、空欄と同じに警告する：%s（位置 %d）" % (tex_, pos_), [js("holeCount()"), js("document.getElementById('warn').classList.contains('on')"), js("ready('コピー')")], [1, True, None])
+    clear(); js("setMath('\\\\frac{1}{2}'); mf.focus(); mf.position = 2; mf.executeCommand('deleteBackward'); null"); settle()
+    js("document.getElementById('btnNext').click(); null"); settle()
+    js("mf.insert('7', { format: 'latex' }); null"); settle()
+    check("「次の空欄へ」は、空になった入力欄へ移る（□ が無くても）", [val(), js("holeCount()")], ["\\frac72", 0])
+    for label_, tex_ in [("split の左の空セル", "\\begin{split}a & =b\\\\ & =c\\end{split}"), ("array の空セル", "\\begin{array}{cc}a & \\\\ & d\\end{array}"), ("{}^{14}C", "{}^{14}C")]:
+        clear(); js("setMath(%s); null" % _json.dumps(tex_)); settle()
+        check("意図して空にした欄は、警告しない：%s" % label_, js("holeCount()"), 0)
     clear(); item("式の中の等号そろえ（aligned）")
     check("aligned は、式の途中へ入る環境として入る", [val().startswith("\\begin{aligned}"), js("phCount()")], [True, 4])
     clear(); item("番号つきの 1 行の式（equation）")

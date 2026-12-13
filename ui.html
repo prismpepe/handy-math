@@ -301,6 +301,18 @@ window.addEventListener('focus', () => { if (window.__ready) syncFavs(); });
 
 /* ---------- 式（MathLive） ---------- */
 function phCount() { return (mf.value.match(/\\placeholder/g) || []).length; }
+// 入力して消した欄は、□ に戻らず、空の入力欄（\frac{}{2} の {} など）になる。出力が空白になるので、空欄と同じに扱う。
+// 数えるのは、命令の引数と添え字（\frac{}{}・\sqrt{}・^{}・_{} など。2 つ目の引数は、直前の } の後ろ）だけ。表の空セルや、式に付かない {} は、意図して空にすることがあるので数えない。
+function emptyArgCount(v) { return ((v === undefined ? mf.value : v).match(/(?:\\(?!placeholder)[A-Za-z]+|[\^_\}\]])\{\}/g) || []).length; }
+function holeCount() { return phCount() + emptyArgCount(); }
+function emptyArgPositions() {                                        // 空の入力欄にカーソルを置ける位置（表のセルは除く）
+  const out = [];
+  try {
+    const model = mf._mathfield.model, last = mf.lastOffset;
+    for (let p = 0; p <= last; p++) { const q = model.at(p); if (q && q.type === 'first' && q.parent && !q.parent.environmentName && q.siblings && q.siblings.length === 1 && q.parent.type !== 'placeholder') out.push(p); }
+  } catch (x) { }
+  return out;
+}
 function toMl(tex, hasSel, which) {                                  // 部品の □ を、MathLive の空欄にする。選んでいた部分は、which 番目（'last' は最後）の □ へ
   const total = (tex.match(/□/g) || []).length;
   const target = which === 'last' ? total : Math.min(Math.max(+which || 1, 1), total);
@@ -388,10 +400,10 @@ function onChange() {
   if (EMPTY_ENV.test(v)) { rebuildField(''); mf.focus(); v = ''; }                // 中身を消して、空の環境が残った（壊れる）
   else if (/^\s*\\begin\{center\}/.test(v)) { const f = normalizeTex(v); if (f !== v) { setMath(f); v = mf.value; } }
   syncMdMode(v);
-  const n = phCount();
+  const n = holeCount();
   if (document.activeElement !== $('codeView')) $('codeView').value = v;   // コード欄を打っている最中は、書き換えない
   $('warn').classList.toggle('on', n > 0);
-  $('warnText').textContent = '空欄（□）が ' + n + ' か所残っています。入力するか、消してください。';
+  $('warnText').textContent = '空欄（□）または空の入力欄が ' + n + ' か所あります。入力するか、消してください。';
   if (n === 0 && $('status').classList.contains('warn')) status('');
   clearTimeout(window._sv); window._sv = setTimeout(() => api().set_prefs({ draft: v.slice(0, 20000) }), 600);
 }
@@ -538,14 +550,20 @@ function setupKeys() {
     }
   }, true);
 }
-function nextPlaceholder() { mf.focus(); mf.executeCommand('moveToNextPlaceholder'); }
+function nextPlaceholder() {
+  mf.focus();
+  if (phCount() > 0 || emptyArgCount() === 0) { mf.executeCommand('moveToNextPlaceholder'); return; }
+  const ps = emptyArgPositions();                                    // □ が無く、空の入力欄だけが残っているとき
+  if (!ps.length) return;
+  mf.position = ps.find(p => p > mf.position) ?? ps[0];
+}
 
 /* ---------- 出力 ---------- */
 function ready(what) {                                               // 空欄が残っていたら、出力を止める（素通りさせない）
   const v = mf.value.trim();
   if (!v || isBlankEnv(v)) { status('式が空です。', true); return null; }
-  const n = phCount();
-  if (n) { status(what + 'できません。空欄（□）が ' + n + ' か所残っています。入力するか、消してください。', true); return null; }
+  const n = holeCount();
+  if (n) { status(what + 'できません。空欄（□）または空の入力欄が ' + n + ' か所あります。入力するか、消してください。', true); return null; }
   return v;
 }
 async function copy(text, what) { const ok = await api().copy_text(text); status(ok ? what + 'をコピーしました。' : 'コピーできませんでした。', !ok); }
