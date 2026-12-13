@@ -90,6 +90,21 @@ ITEMS = [
     ("集合・論理", "または（∨）", "オア 論理和", r"\lor"),
     ("集合・論理", "否定（¬）", "ノット", r"\lnot"),
     ("集合・論理", "実数・整数などの記号", "実数 整数 自然数 有理数 複素数 R Z N Q C", r"\mathbb{R}"),
+    # --- 複数行（式を何行にも並べる） ---
+    # 「式全体」を置き換える環境（align・gather・multline）と、式の途中へ入れられる環境（aligned・gathered・split・cases・array）がある。
+    # 前者は、いま書いている式があれば最初のセルへ取り込む（画面側の処理）。MathLive が読めない equation・alignat・flalign は、読み込み時に align へ置き換える。
+    ("複数行", "等号をそろえて並べる（align・番号つき）", "align アライン 複数行 数式番号 連立 変形 式変形 等号そろえ", r"\begin{align}□ &= □ \\ □ &= □\end{align}"),
+    ("複数行", "等号をそろえて並べる（align*・番号なし）", "align アライン 複数行 数式番号なし 式変形 等号そろえ", r"\begin{align*}□ &= □ \\ □ &= □\end{align*}"),
+    ("複数行", "番号つきの 1 行の式（equation）", "equation イコール 数式番号 式番号 番号つき 1行", r"\begin{align}□\end{align}"),
+    ("複数行", "中央にそろえて並べる（gather・番号つき）", "gather ギャザー 複数行 中央 中央揃え 並べる", r"\begin{gather}□ \\ □\end{gather}"),
+    ("複数行", "中央にそろえて並べる（gather*・番号なし）", "gather ギャザー 複数行 中央 中央揃え 並べる", r"\begin{gather*}□ \\ □\end{gather*}"),
+    ("複数行", "長い式を折り返す（multline・番号つき）", "multline マルチライン 長い式 折り返し 改行", r"\begin{multline}□ \\ □\end{multline}"),
+    ("複数行", "長い式を折り返す（multline*・番号なし）", "multline マルチライン 長い式 折り返し 改行", r"\begin{multline*}□ \\ □\end{multline*}"),
+    ("複数行", "式の中の等号そろえ（aligned）", "aligned 式の途中 等号 そろえ 複数行 括弧の中", r"\begin{aligned}□ &= □ \\ □ &= □\end{aligned}"),
+    ("複数行", "式の中の中央そろえ（gathered）", "gathered 式の途中 中央 複数行", r"\begin{gathered}□ \\ □\end{gathered}"),
+    ("複数行", "式の分割（split）", "split 分割 1つの式を複数行 数式番号", r"\begin{split}□ &= □ \\ &= □\end{split}"),
+    ("複数行", "場合分け（cases）", "cases ケース 条件 分岐 場合わけ", r"\begin{cases}□ & □ \\ □ & □\end{cases}"),
+    ("複数行", "配列（array）", "array 配列 表 縦線 罫線 複数行", r"\begin{array}{cc}□ & □ \\ □ & □\end{array}"),
     # --- 矢印 ---
     ("矢印", "右矢印", "→ 写像 向かう", r"\to"),
     ("矢印", "左矢印", "←", r"\leftarrow"),
@@ -183,7 +198,7 @@ for _ch, _name, _kana in GREEK:
     ITEMS.append(("ギリシャ文字", "%s（%s）" % (_ch, _kana.split()[0] + ("・大文字" if _name[0].isupper() else "")),
                   "ギリシャ " + _kana + " " + _name, "\\" + _name))
 
-CATEGORIES = ["基本", "総和・積分・極限", "括弧", "演算・関係", "関数", "集合・論理", "矢印", "装飾", "物理・単位", "ギリシャ文字"]
+CATEGORIES = ["基本", "総和・積分・極限", "括弧", "複数行", "演算・関係", "関数", "集合・論理", "矢印", "装飾", "物理・単位", "ギリシャ文字"]
 
 
 # 式の一部を選んでから部品を押したとき、選んだ部分が入る □ の番号（1 から数える）。書いていない部品は、1 番目。
@@ -329,3 +344,68 @@ def wrap_markdown(tex, mode="block"):
 
 def remaining_placeholders(tex):
     return tex.count(PH)
+
+
+# ---------------------------------------------------------------- TeX ファイルから式を取り出す
+
+import re
+
+_ENV_NAMES = r"equation\*?|align\*?|alignat\*?|flalign\*?|gather\*?|multline\*?|eqnarray\*?|displaymath"
+_PIECE = re.compile(
+    r"(?P<dd>\$\$(?P<dd_b>.+?)\$\$)"
+    r"|(?P<br>\\\[(?P<br_b>.+?)\\\])"
+    r"|(?P<env>\\begin\{(?P<name>" + _ENV_NAMES + r")\}.*?\\end\{(?P=name)\})"
+    r"|(?P<inl>(?<![\\$])\$(?P<inl_b>[^$\n]+?)\$(?!\$))",
+    re.S)
+MAX_PIECES = 300
+
+
+def _strip_comments(text):
+    """TeX のコメント（% から行末まで。\\% は除く）を落とす。"""
+    return re.sub(r"(?<!\\)%[^\n]*", "", text)
+
+
+def extract_math(text):
+    """TeX のファイルの中身から、式を取り出す。[{tex, kind, preview}]。kind は display（独立した式）・inline（文中）・whole（全体が 1 つの式）。
+
+    ・\\documentclass や \\begin{document} のある「文書」なら、本文の中の式をすべて列挙する（選んでもらう）。
+    ・式だけを書いたファイル（このアプリの「TeX 保存」が書くもの）は、全体を 1 つの式として返す。
+      ただし、独立した式が 2 つ以上並んでいるファイルは、1 つずつ選べるよう列挙する。
+    ・式が 1 つも見つからない文書は、空の一覧を返す（黙って全文を式にしない）。
+    """
+    text = _strip_comments(str(text).replace("\r\n", "\n").replace("\r", "\n")).strip()
+    is_doc = bool(re.search(r"\\documentclass|\\begin\{document\}", text))
+    scope = text
+    m = re.search(r"\\begin\{document\}(.*)\\end\{document\}", text, re.S)
+    if m:
+        scope = m.group(1)
+    pieces = []
+    for mm in _PIECE.finditer(scope):
+        if mm.group("dd") is not None:
+            kind, tex = "display", mm.group("dd_b")
+        elif mm.group("br") is not None:
+            kind, tex = "display", mm.group("br_b")
+        elif mm.group("env") is not None:
+            kind, tex = "display", mm.group("env")
+            if mm.group("name") == "displaymath":
+                tex = re.sub(r"^\\begin\{displaymath\}|\\end\{displaymath\}$", "", tex)
+        else:
+            kind, tex = "inline", mm.group("inl_b")
+        tex = tex.strip()
+        if tex:
+            pieces.append({"tex": tex, "kind": kind, "span": mm.span()})
+    if not is_doc:
+        display = [p for p in pieces if p["kind"] == "display"]
+        if len(display) >= 2:
+            pieces = display
+        elif len(pieces) == 1 and pieces[0]["span"] == (0, len(scope)):
+            pass                                                   # 全体が 1 つの式の囲み（$$ … $$ など）
+        elif scope:
+            pieces = [{"tex": scope, "kind": "whole", "span": (0, len(scope))}]
+        else:
+            pieces = []
+    out = []
+    for p in pieces[:MAX_PIECES]:
+        one = " ".join(p["tex"].split())
+        out.append({"tex": p["tex"], "kind": p["kind"], "preview": one if len(one) <= 70 else one[:70] + "…"})
+    return out

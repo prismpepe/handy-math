@@ -111,12 +111,13 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
     </div>
   </div>
   <div id="right">
-    <div id="rhead"><span class="grow"></span><button id="btnLoad">TeX 読み込み</button><button id="btnClear">全部消す</button></div>
+    <div id="rhead"><span class="grow"></span><button id="btnLoad" title="TeX のファイル（.tex）を読み込みます。「TeX 保存」で作ったファイルのほか、論文などの文書の中の式も、選んで読み込めます">TeX 読み込み</button><button id="btnClear">全部消す</button></div>
     <math-field id="mf" math-virtual-keyboard-policy="manual"></math-field>
     <ul id="howto">
       <li>式をクリックして、そのまま直せます。左の部品を押すと、カーソルの位置へ入ります。</li>
       <li>打ち方: <b>/</b> で分数、<b>^</b> で上付き、<b>_</b> で下付き、<b>sqrt</b> で平方根、<b>pi</b> で π。</li>
       <li>式の一部を選んでから左の部品を押すと、選んだ部分が部品の中（分数なら分子、n 乗根ならルートの中）に入ります。分母など、最後の □ に入れたいときは、<b>Shift</b> を押しながら部品を押します。</li>
+      <li>複数行の式（<b>align</b> など）は、分類「複数行」の部品で入れます。行を足すときは、式の中で <b>Ctrl+Enter</b> を押します。</li>
       <li>式の中は、<b>クリック</b>でカーソルを置き、<b>ドラッグ</b>か <b>Shift+クリック</b> で範囲を選べます（矢印キー、Shift+矢印キーでも動けます）。空欄は、<b>Tab</b> キーか「次の空欄へ」で移れます。</li>
     </ul>
     <div id="warn"><span id="warnText"></span><button id="btnNext">次の空欄へ</button></div>
@@ -148,8 +149,8 @@ dialog textarea { width: 560px; height: 110px; font: 14px Consolas, monospace; }
   </div>
 </div>
 <div id="status"></div>
-<dialog id="dlgLoad"><h2>TeX から読み込む</h2><p class="hint">TeX で書いた式を貼り付けてください（<code>$$ … $$</code> や <code>```math</code> で囲んであっても読めます）。</p>
-  <textarea id="loadText" spellcheck="false"></textarea>
+<dialog id="dlgLoad"><h2>読み込む式を選ぶ</h2><p class="hint" id="loadFile"></p>
+  <select id="loadList" size="12" style="width:100%;min-width:520px"></select>
   <form method="dialog" style="margin-top:8px"><button value="ok" class="primary" id="loadOk">読み込む</button> <button value="cancel">やめる</button></form></dialog>
 <dialog id="dlgAbout"><h2 id="aboutTitle"></h2><p id="aboutRepo"></p><pre id="aboutNotices"></pre>
   <label style="display:flex;align-items:center;gap:6px;margin-top:8px"><input type="checkbox" id="aLog"><span>動作の記録（ログ）を残す</span></label>
@@ -171,7 +172,8 @@ const TABLES = {
 let tblKind = 'matrix';
 
 /* ---------- 表示 ---------- */
-function texPrev(t) {                                                // □ は、描くときだけ \square にする（\text の中は、$ で数式に切り替える）
+function texPrev(t) {
+  t = t.replace(/\{multline(\*?)\}/g, '{gather$1}');                   // KaTeX は multline を描けないので、見本の表示だけ gather にする                                                // □ は、描くときだけ \square にする（\text の中は、$ で数式に切り替える）
   t = t.replace(/\\text\{([^{}]*)\}/g, (m, a) => '\\text{' + a.split(PH).join('$\\square$') + '}');
   return t.split(PH).join('\\square ');
 }
@@ -235,7 +237,7 @@ function drawItems(list, q, formula, inFav) {
     const w = document.createElement('div'); w.className = 'cardw' + (isF ? ' formula' : ''); w.dataset.name = it.name;
     const b = document.createElement('button'); b.className = 'item' + (isF ? ' formula' : ''); b.title = it.tex;
     const f = document.createElement('div'); f.className = 'f';
-    try { render(f, it.tex, false); } catch (e) { f.textContent = it.tex; }
+    try { render(f, it.tex, ROOT_HEAD.test(it.tex) || /^\\begin\{split\}/.test(it.tex)); } catch (e) { f.textContent = it.tex; }
     const n = document.createElement('div'); n.className = 'n'; n.textContent = it.name;
     if (isF) b.append(n, f); else b.append(f, n);
     b.onclick = e => insertTex(it.tex, e.shiftKey ? 'last' : it.into);   // 選んだ部分は、既定では本体の □ へ。Shift を押していれば、最後の □ へ
@@ -315,9 +317,22 @@ function hasSelection() {                                            // 式の�
    原因: サイトのサンプルを貼ると、\begin{center}…\end{center} がそのまま式になり、中身を消すと空の環境が残って壊れる。壊れた式は保存・復元されるので、
    起動し直しても直らなかった。そこで、(1) 根もとの center は外して入れる (2) 空の環境は入れない (3) 壊れたら作り直す。 */
 const EMPTY_ENV = /^\s*\\begin\{([a-zA-Z*]+)\}\s*\\end\{\1\}\s*$/;
+let normNote = '';                                                   // 読み込みのとき、式を置き換えたら、その説明
+const ROOT_RE = /^\s*\\begin\{(align\*?|gather\*?|multline\*?)\}([\s\S]*)\\end\{\1\}\s*$/;   // MathLive が、式全体として扱える複数行の環境
+const ROOT_HEAD = /^\\begin\{(align\*?|gather\*?|multline\*?)\}/;
+const isBlankEnv = v => /^\s*\\begin\{[a-zA-Z*]+\}[\s&\\]*\\end\{[a-zA-Z*]+\}\s*$/.test(v);   // 中身が、空白と & と改行だけの環境
 function normalizeTex(v) {
-  let t = String(v == null ? '' : v);
-  for (let i = 0; i < 5; i++) { const m = t.match(/^\s*\\begin\{center\}([\s\S]*)\\end\{center\}\s*$/); if (!m) break; t = m[1].trim(); }
+  // $$ … $$・\[ … \]・```math の囲みは外す。center・displaymath も外す。MathLive が読めない equation・alignat・flalign は、align に置き換える
+  // （読めない環境をそのまま入れると、式の中身が壊れる）。equation は、1 行の align と同じ（番号つき）。equation* は、囲みなしの式と同じ。
+  let t = String(v == null ? '' : v).trim(); normNote = '';
+  for (let i = 0; i < 8; i++) {
+    let m, r = t;
+    if ((m = t.match(/^\$\$((?:(?!\$\$)[\s\S])*)\$\$$/)) || (m = t.match(/^\\\[((?:(?!\\\])[\s\S])*)\\\]$/)) || (m = t.match(/^```math\s*([\s\S]*?)\s*```$/))) r = m[1].trim();
+    else if ((m = t.match(/^\\begin\{(center|equation\*|displaymath)\}([\s\S]*)\\end\{\1\}$/))) r = m[2].trim();
+    else if ((m = t.match(/^\\begin\{equation\}([\s\S]*)\\end\{equation\}$/))) { r = '\\begin{align}' + m[1] + '\\end{align}'; normNote = 'equation は、align（1 行）に置き換えて読み込みました（番号つきの 1 行の式です）。'; }
+    else if ((m = t.match(/^\\begin\{(alignat|flalign)(\*?)\}(?:\{\d+\})?([\s\S]*)\\end\{\1\2\}$/))) { r = '\\begin{align' + m[2] + '}' + m[3] + '\\end{align' + m[2] + '}'; normNote = m[1] + ' は、align に置き換えて読み込みました。'; }
+    if (r === t) break; t = r;
+  }
   return EMPTY_ENV.test(t) ? '' : t;
 }
 function rebuildField(tex) {
@@ -329,20 +344,50 @@ function rebuildField(tex) {
   logMsg('式の欄を作り直しました');
 }
 function setMath(tex) {                                              // 式の欄へ TeX を入れる。壊れたら、作り直して入れ直す
-  const t = normalizeTex(tex);
-  try { mf.value = t; if (t === '' && mf.value !== '') throw new Error('消せない'); return; } catch (e) { }
+  const t = normalizeTex(tex), note = normNote;
+  try { mf.value = t; if (t === '' && mf.value !== '') throw new Error('消せない'); if (note) status(note); return; } catch (e) { }
   rebuildField(t);
 }
+/* align・gather・multline は、MathLive では「式全体」を置き換える環境。そのまま入れると、いま書いている式が消えるので、
+   空なら、そのまま入れる／すでに複数行なら、環境の種類だけ替えて行を引き継ぐ／ふつうの式なら、最初のセルへ取り込む。 */
+function insertRootEnv(tex, name) {
+  const cur = mf.value.trim(), r = cur.match(ROOT_RE);
+  if (cur === '' || /^(\s|\\placeholder(\{\})?)*$/.test(cur) || isBlankEnv(cur)) { setMath(''); return false; }
+  let out, note;
+  if (r) {
+    if (r[1] === name) { status('すでに ' + name + ' です。'); return true; }
+    let body = r[2];
+    if (/^(gather|multline)/.test(name)) body = body.replace(/(?<!\\)&/g, '');
+    out = '\\begin{' + name + '}' + body + '\\end{' + name + '}';
+    note = '「' + name + '」に変えました（行は、そのまま引き継ぎました）。';
+  } else {
+    out = toMl(tex, false, 1).replace('#?', () => cur).replace(/#\?/g, '\\placeholder{}');
+    note = '今の式を、最初のセルへ入れました。';
+  }
+  setMath(out); mf.focus();
+  try { mf.executeCommand('moveToNextPlaceholder'); } catch (e) { }
+  status(note); return true;
+}
 function insertTex(tex, into) {
+  const h = tex.match(ROOT_HEAD);
+  if (h && insertRootEnv(tex, h[1])) { onChange(); return; }
   mf.focus();
   try { mf.insert(toMl(tex, hasSelection(), into || 1), { format: 'latex', mode: 'math', selectionMode: 'placeholder', insertionMode: 'replaceSelection' }); }
   catch (e) { rebuildField(''); mf.focus(); mf.insert(toMl(tex, false, 1), { format: 'latex', mode: 'math', selectionMode: 'placeholder', insertionMode: 'replaceSelection' }); }   // 直前が「日本語の文字」でも、部品は数式として入れる
   onChange();
 }
+let mdWas = null;                                                    // 複数行にする前の「形」（単行へ戻ったら、戻す）
+function syncMdMode(v) {                                             // 複数行の式は、文中（$…$）では数式にならない。その項目を選べなくする（$$ … $$ と ```math は選べる）
+  const multi = ROOT_RE.test(v) || /^\s*\\begin\{split\}/.test(v), sel = $('mdMode'), opt = sel.querySelector('option[value=inline]');
+  opt.disabled = multi; opt.textContent = multi ? '$…$（文中）— 複数行では使えません' : '$…$（文中）';
+  if (multi && sel.value === 'inline') { mdWas = 'inline'; sel.value = 'block'; }
+  else if (!multi && mdWas === 'inline' && sel.value === 'block') { sel.value = 'inline'; mdWas = null; }
+}
 function onChange() {
   let v = mf.value;
   if (EMPTY_ENV.test(v)) { rebuildField(''); mf.focus(); v = ''; }                // 中身を消して、空の環境が残った（壊れる）
   else if (/^\s*\\begin\{center\}/.test(v)) { const f = normalizeTex(v); if (f !== v) { setMath(f); v = mf.value; } }
+  syncMdMode(v);
   const n = phCount();
   if (document.activeElement !== $('codeView')) $('codeView').value = v;   // コード欄を打っている最中は、書き換えない
   $('warn').classList.toggle('on', n > 0);
@@ -407,19 +452,24 @@ function nextPlaceholder() { mf.focus(); mf.executeCommand('moveToNextPlaceholde
 /* ---------- 出力 ---------- */
 function ready(what) {                                               // 空欄が残っていたら、出力を止める（素通りさせない）
   const v = mf.value.trim();
-  if (!v) { status('式が空です。', true); return null; }
+  if (!v || isBlankEnv(v)) { status('式が空です。', true); return null; }
   const n = phCount();
   if (n) { status(what + 'できません。空欄（□）が ' + n + ' か所残っています。入力するか、消してください。', true); return null; }
   return v;
 }
 async function copy(text, what) { const ok = await api().copy_text(text); status(ok ? what + 'をコピーしました。' : 'コピーできませんでした。', !ok); }
-$('btnCopyMd').onclick = async () => { const v = ready('コピー'); if (v) copy(await api().wrap_markdown(v, $('mdMode').value), 'Markdown 用の式'); };
+function mdModeFor(v) {                                             // align・gather・multline・split は、文中（$…$）では数式にならない。独立した式（$$ … $$）にする
+  const m = $('mdMode').value;
+  if (m === 'inline' && (ROOT_RE.test(v) || /^\s*\\begin\{split\}/.test(v))) { setTimeout(() => status('複数行の式は、文中（$…$）では数式にならないので、$$ … $$ の形で出しました。'), 50); return 'block'; }
+  return m;
+}
+$('btnCopyMd').onclick = async () => { const v = ready('コピー'); if (v) copy(await api().wrap_markdown(v, mdModeFor(v)), 'Markdown 用の式'); };
 $('btnCopy').onclick = () => { const v = ready('コピー'); if (v) copy(v, 'TeX のコード'); };
 $('codeView').addEventListener('input', () => { setMath($('codeView').value); onChange(); });   // コード欄を直すと、式へ反映
 $('mdMode').onchange = () => api().set_prefs({ mdMode: $('mdMode').value });
 $('btnSave').onclick = async () => {
   const v = ready('保存'); if (!v) return;
-  const r = await api().save_text('数式.md', await api().wrap_markdown(v, $('mdMode').value), 'md');
+  const r = await api().save_text('数式.md', await api().wrap_markdown(v, mdModeFor(v)), 'md');
   status(r.error ? r.error : r.path ? '保存しました: ' + r.path : '', !!r.error);
 };
 $('btnSaveTex').onclick = async () => {
@@ -427,12 +477,27 @@ $('btnSaveTex').onclick = async () => {
   const r = await api().save_text('数式.tex', v, 'tex');
   status(r.error ? r.error : r.path ? '保存しました: ' + r.path : '', !!r.error);
 };
-$('btnLoad').onclick = () => { $('loadText').value = ''; $('dlgLoad').showModal(); $('loadText').focus(); };
+let PIECES = [];
+function loadPiece(p, name) {
+  setMath(p.tex); const note = normNote; onChange(); mf.focus();
+  status((note ? note + ' ' : '') + '読み込みました: ' + name);
+}
+$('btnLoad').onclick = async () => {                                 // TeX のファイル（.tex）を読む。「TeX 保存」と対になる
+  const r = await api().open_tex();
+  if (!r || !r.path && !r.error) return;                             // 選ばなかった
+  if (r.error) { status(r.error, true); return; }
+  const name = r.path.split(/[\\/]/).pop();
+  if (r.pieces.length === 1) { loadPiece(r.pieces[0], name); return; }
+  PIECES = r.pieces; $('loadFile').textContent = name + ' には、式が ' + r.pieces.length + ' 個あります。読み込む式を選んでください。';
+  const sel = $('loadList'); sel.textContent = '';
+  r.pieces.forEach((p, i) => { const o = document.createElement('option'); o.value = i; o.textContent = (p.kind === 'inline' ? '［文中］ ' : '［独立］ ') + p.preview; sel.appendChild(o); });
+  sel.selectedIndex = 0; $('dlgLoad').returnValue = ''; $('dlgLoad').showModal(); sel.focus();
+};
+$('loadList').ondblclick = () => $('dlgLoad').close('ok');
 $('dlgLoad').addEventListener('close', () => {
-  if ($('dlgLoad').returnValue !== 'ok') return;
-  const t = $('loadText').value.trim(); if (!t) return;
-  const m = t.match(/^\$\$\s*([\s\S]*?)\s*\$\$$/) || t.match(/^```math\s*([\s\S]*?)\s*```$/) || t.match(/^\$([^\n$]+)\$$/);
-  setMath(m ? m[1] : t); onChange(); mf.focus(); status('読み込みました。');
+  const i = $('loadList').selectedIndex;
+  if ($('dlgLoad').returnValue !== 'ok' || i < 0 || !PIECES[i]) return;
+  loadPiece(PIECES[i], '選んだ式');
 });
 $('btnClear').onclick = () => { rebuildField(''); onChange(); $('codeView').value = ''; mf.focus(); status(''); };   // 壊れていても必ず戻るよう、欄ごと作り直す
 $('btnNext').onclick = nextPlaceholder;

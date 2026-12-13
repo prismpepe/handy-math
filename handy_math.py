@@ -169,8 +169,59 @@ class Api:
         except (OSError, UnicodeDecodeError) as e:
             return {"error": "読み込めませんでした: %s" % e}
 
+    def open_tex(self):
+        """TeX のファイルを選んで、中の式の一覧を返す。式が 1 つなら、画面がそのまま読み込む。"""
+        path = pick_tex(None)
+        if not path:
+            return {"path": ""}
+        return read_tex_file(path)
+
     def open_external(self, url):
         return runtime.open_external(url)
+
+
+def pick_tex(initial_dir=None):
+    """TeX のファイル（.tex）を 1 つ選ぶ。「TeX 保存」と対になる。"""
+    import ctypes
+    from ctypes import wintypes
+    buf = ctypes.create_unicode_buffer(32768)
+    filt = ctypes.create_unicode_buffer("TeX (*.tex)\0*.tex\0テキスト (*.txt)\0*.txt\0All files (*.*)\0*.*\0\0", 256)
+    ofn = dialogs.OPENFILENAMEW()
+    ofn.lStructSize = ctypes.sizeof(dialogs.OPENFILENAMEW)
+    ofn.hwndOwner = dialogs.user32.GetForegroundWindow()
+    ofn.lpstrFilter = ctypes.cast(filt, wintypes.LPCWSTR)
+    ofn.nFilterIndex = 1
+    ofn.lpstrFile = ctypes.cast(buf, wintypes.LPWSTR)
+    ofn.nMaxFile = len(buf)
+    ofn.lpstrInitialDir = initial_dir
+    ofn.lpstrTitle = "読み込む TeX のファイルを選ぶ"
+    ofn.Flags = dialogs.OFN_FILEMUSTEXIST | dialogs.OFN_PATHMUSTEXIST | dialogs.OFN_EXPLORER | dialogs.OFN_NOCHANGEDIR
+    if dialogs.comdlg32.GetOpenFileNameW(ctypes.byref(ofn)):
+        return buf.value
+    return None
+
+
+def read_tex_file(path):
+    """TeX のファイルを読み、式の一覧にする。{path, pieces} か {error}。文字コードは UTF-8 → CP932 の順に試す。"""
+    try:
+        if os.path.getsize(path) > MAX_FILE:
+            return {"error": "大きすぎるファイルです（2MB まで）"}
+        with open(path, "rb") as f:
+            raw = f.read()
+    except OSError as e:
+        return {"error": "読み込めませんでした: %s" % e}
+    for enc in ("utf-8-sig", "cp932"):
+        try:
+            text = raw.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        return {"error": "文字コードを判別できませんでした（UTF-8 か Shift_JIS のファイルを選んでください）"}
+    pieces = S.extract_math(text)
+    if not pieces:
+        return {"error": "式が見つかりませんでした（$…$・$$…$$・\\[…\\]・\\begin{align} などで書かれた式を探します）"}
+    return {"path": path, "pieces": pieces}
 
 
 def build_html():

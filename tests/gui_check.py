@@ -4,6 +4,7 @@
 
 設定の置き場所は一時フォルダーへ向ける（利用者の設定を書き換えない）。
 """
+import json as _json
 import os
 import sys
 import tempfile
@@ -126,7 +127,7 @@ def drive():
     clear(); js("mf.value = 'x+1'; mf.executeCommand('selectAll'); null"); settle()
     item('平方根（ルート）')
     check("選んでいた部分が、部品の中に入る", val(), r"\sqrt{x+1}")
-    js("window.__w = null; (async () => { const bad = []; for (const it of ITEMS) { const total = (it.tex.match(/□/g) || []).length; if (total < 1) continue; for (const shift of [false, true]) { mf.value = 'x+1'; mf.executeCommand('selectAll'); insertTex(it.tex, shift ? 'last' : it.into); const n = shift ? total : it.into; let i = 0; const want = it.tex.replace(/□/g, () => { i++; return i === n ? 'X' : '\\\\placeholder{}'; }); const got = mf.value.replace('x+1', 'X'); if (got.replace(/\\s/g, '') !== want.split('boldsymbol').join('bm').replace(/\\s/g, '')) bad.push(it.name + (shift ? ' (Shift)' : '') + ': ' + got + ' / ' + want); } } window.__w = bad; })(); null")
+    js("window.__w = null; (async () => { const bad = []; for (const it of ITEMS) { const total = (it.tex.match(/□/g) || []).length; if (total < 1 || ROOT_HEAD.test(it.tex)) continue; for (const shift of [false, true]) { mf.value = 'x+1'; mf.executeCommand('selectAll'); insertTex(it.tex, shift ? 'last' : it.into); const n = shift ? total : it.into; let i = 0; const want = it.tex.replace(/□/g, () => { i++; return i === n ? 'X' : '\\\\placeholder{}'; }); const got = mf.value.replace('x+1', 'X'); if (got.replace(/\\s/g, '') !== want.split('boldsymbol').join('bm').replace(/\\s/g, '')) bad.push(it.name + (shift ? ' (Shift)' : '') + ': ' + got + ' / ' + want); } } window.__w = bad; })(); null")
     wait("window.__w !== null", 60)
     check("全部品で、選んだ部分が、既定では本体の □、Shift を押すと最後の □ に入る", js("window.__w"), [])
     clear(); item('日本語の文字'); item('分数'); settle()
@@ -176,7 +177,7 @@ def drive():
     check("書き出しボタンの並び: 形 → Markdown 用にコピー → .md 保存 → TeX コードをコピー → TeX 保存 → SVG → PNG の倍率 → 透明 → PNG",
           js("Array.from(document.querySelectorAll('.bar button, .bar select')).map(e => e.id)"), ['mdMode', 'btnCopyMd', 'btnSave', 'btnCopy', 'btnSaveTex', 'btnSaveSvg', 'pngScale', 'btnSavePng'])
     check("青いボタンは、書き出しの欄に無い", js("document.querySelectorAll('.bar button.primary').length"), 0)
-    check("「TeX 読み込み」と「全部消す」は、式の欄の右上にある", js("Array.from(document.querySelectorAll('#rhead button')).map(e => e.id)"), ['btnLoad', 'btnClear'])
+    check("「TeX 読み込み」と「全部消す」は、式の欄の右上にある（保存の欄には置かない）", js("Array.from(document.querySelectorAll('#rhead button')).map(e => e.id)"), ['btnLoad', 'btnClear'])
     check("書き出しの欄に、見出し（Markdown Editor へ・TeX）は無い", js("document.querySelectorAll('.bar .gl').length"), 0)
     # よく使う
     def favs():
@@ -219,11 +220,74 @@ def drive():
     check("検索結果にも ☆ が付く", js("document.querySelectorAll('#items .star').length"), 1)
     search('')
     api.set_prefs({'favs': ''}); js("syncFavs(); null"); time.sleep(.5)
-    # TeX から読み込む
+    # TeX のファイル（.tex）から読み込む（ファイルの選択は、画面の外。ここでは、選んだあとの流れを確かめる）
     clear()
-    js("document.getElementById('btnLoad').click(); document.getElementById('loadText').value = '$$ x^2 + 1 $$'; document.getElementById('dlgLoad').close('ok'); null"); settle()
-    check("TeX（$$ … $$）から読み込める", val(), "x^2 + 1")
+    js("pywebview.api.open_tex = async () => ({ path: 'C:\\\\x\\\\a.tex', pieces: [{ tex: 'x^2 + 1', kind: 'whole', preview: 'x^2 + 1' }] }); null")
+    js("document.getElementById('btnLoad').click(); null"); settle()
+    check("TeX ファイルの式が 1 つなら、そのまま読み込む（選ぶ窓は出ない）", [val(), js("document.getElementById('dlgLoad').open")], ["x^2 + 1", False])
+    check("読み込んだファイル名を、状態欄に出す", "a.tex" in js("document.getElementById('status').textContent"), True)
+    clear()
+    js("pywebview.api.open_tex = async () => ({ path: 'C:\\\\x\\\\b.tex', pieces: [{ tex: 'a+b', kind: 'inline', preview: 'a+b' }, { tex: '\\\\frac{1}{2}', kind: 'display', preview: 'frac' }, { tex: 'z', kind: 'display', preview: 'z' }] }); null")
+    js("document.getElementById('btnLoad').click(); null"); settle()
+    check("式が複数あるときは、選ぶ窓が出て、一覧に並ぶ", [js("document.getElementById('dlgLoad').open"), js("document.getElementById('loadList').options.length")], [True, 3])
+    js("var l = document.getElementById('loadList'); l.selectedIndex = 1; document.getElementById('dlgLoad').close('ok'); null"); settle()
+    check("選んだ式が読み込まれる", val(), "\\frac{1}{2}")
+    js("pywebview.api.open_tex = async () => ({ path: '' }); null"); clear()
+    js("document.getElementById('btnLoad').click(); null"); settle()
+    check("ファイルを選ばなければ、何も起きない", [val(), js("document.getElementById('dlgLoad').open")], ["", False])
+    js("pywebview.api.open_tex = async () => ({ error: '式が見つかりませんでした' }); null")
+    js("document.getElementById('btnLoad').click(); null"); settle()
+    check("式の無いファイルは、理由を出して、式は変えない", [val(), js("document.getElementById('status').className")], ["", "warn"])
+    # 複数行の部品（align など）
+    clear(); cat('複数行')
+    mnames = js("Array.from(document.querySelectorAll('#items .item .n')).map(e => e.textContent)")
+    check("「複数行」の分類に、align・gather・multline・equation・aligned などが並ぶ", [len(mnames), any('align・番号つき' in n for n in mnames), any('equation' in n for n in mnames), any('multline' in n for n in mnames)], [12, True, True, True])
+    check("「複数行」の部品は、すべて描ける（描けないときは、TeX の文字が出る）", js("Array.from(document.querySelectorAll('#items .item')).filter(b => !b.querySelector('.katex')).length"), 0)
+    item("等号をそろえて並べる（align・番号つき）")
+    check("空の欄へ align を入れると、4 つの空欄が並ぶ", [val().startswith("\\begin{align}"), js("phCount()")], [True, 4])
+    cat('基本'); item("分数"); cat('複数行')
+    check("align の空欄へ、ほかの部品も入る", [val().startswith("\\begin{align}"), "\\frac" in val()], [True, True])
+    item("中央にそろえて並べる（gather・番号つき）")
+    check("すでに複数行のとき、別の環境を押すと、環境だけが替わる（行は残る）", [val().startswith("\\begin{gather}"), "\\frac" in val(), "&" in val()], [True, True, False])
+    item("中央にそろえて並べる（gather・番号つき）")
+    check("同じ環境をもう一度押しても、何も壊れない", [val().startswith("\\begin{gather}"), "すでに" in js("document.getElementById('status').textContent")], [True, True])
+    clear(); js("mf.value = 'x+1'; null"); settle()
+    item("等号をそろえて並べる（align*・番号なし）")
+    check("ふつうの式があるとき align を押すと、式は消えず、最初のセルへ入る", [val().startswith("\\begin{align*}"), "x+1" in val(), js("phCount()")], [True, True, 3])
+    clear(); item("式の中の等号そろえ（aligned）")
+    check("aligned は、式の途中へ入る環境として入る", [val().startswith("\\begin{aligned}"), js("phCount()")], [True, 4])
+    clear(); item("番号つきの 1 行の式（equation）")
+    check("equation（番号つきの 1 行）は、空欄 1 つの環境として入る", [val().startswith("\\begin{align}"), js("phCount()")], [True, 1])
+    clear(); item("場合分け（cases）"); item("配列（array）")
+    check("cases・array も入る", ["\\begin{cases}" in val(), "\\begin{array}" in val()], [True, True])
+    # 貼り付けた TeX の環境（MathLive が読めないものは、align にする）
+    clear()
+    js("(() => { const c = document.getElementById('codeView'); c.value = %s; c.dispatchEvent(new Event('input', { bubbles: true })); })()" % _json.dumps("\\begin{equation}\na = b\n\\end{equation}")); settle()
+    check("equation を貼ると、align（1 行）に置き換わり、中身は壊れない", [val().startswith("\\begin{align}"), "a=b" in val().replace(' ', '') or "a =b" in val()], [True, True])
+    check("置き換えたことを、状態欄で知らせる", "equation" in js("document.getElementById('status').textContent"), True)
+    clear()
+    js("(() => { const c = document.getElementById('codeView'); c.value = %s; c.dispatchEvent(new Event('input', { bubbles: true })); })()" % _json.dumps("\\begin{alignat}{2} a &= b \\\\ c &= d \\end{alignat}")); settle()
+    check("alignat を貼ると、align に置き換わる", [val().startswith("\\begin{align}"), "{2}" in val()], [True, False])
+    clear()
+    js("(() => { const c = document.getElementById('codeView'); c.value = %s; c.dispatchEvent(new Event('input', { bubbles: true })); })()" % _json.dumps("\\[ x^2 \\]")); settle()
+    check("\\[ … \\] で囲んで貼っても、囲みは外れる", val(), "x^2")
+    clear(); js("mf.value = %s; null" % _json.dumps("\\begin{align}a&=b\\\\c&=d\\end{align}")); settle()
+    js("mf.executeCommand('selectAll'); mf.executeCommand('deleteBackward'); null"); settle()
+    check("複数行の中身を全部消した式は、空と同じ扱い（出力しない）", js("ready('コピー')"), None)
+    clear(); js("mf.value = %s; null" % _json.dumps("\\begin{align}a&=b\\\\c&=d\\end{align}")); settle()
+    clear(); js("document.getElementById('mdMode').value = 'inline'; null")
+    js("mf.value = %s; onChange(); null" % _json.dumps("\\begin{align}a&=b\\\\c&=d\\end{align}")); settle()
+    check("複数行の式では、「$…$」の項目が選べなくなり、「$$ … $$」へ替わる", [js("document.querySelector('#mdMode option[value=inline]').disabled"), js("document.getElementById('mdMode').value")], [True, 'block'])
+    js("window.__copied = []; document.getElementById('btnCopyMd').click(); null"); settle()
+    check("複数行の式は、$$ … $$ で出る", js("window.__copied[0].startsWith('$$')"), True)
+    js("document.getElementById('mdMode').value = 'fence'; window.__copied = []; document.getElementById('btnCopyMd').click(); null"); settle()
+    check("複数行の式も、```math で出せる", js("window.__copied[0].startsWith('```math')"), True)
+    js("document.getElementById('mdMode').value = 'inline'; null"); clear(); js("mf.value = 'x'; onChange(); null"); settle()
+    check("単行の式に戻ると、「$…$」が選べる", js("document.querySelector('#mdMode option[value=inline]').disabled"), False)
+    js("document.getElementById('mdMode').value = 'block'; null")
+    clear()
     # 下書き
+    js("mf.value = 'x^2 + 1'; onChange(); null")
     time.sleep(1.2)
     check("入力中の式が、下書きとして保存される", api.get_prefs().get('draft'), 'x^2 + 1')
     # 画像の書き出し（SVG・PNG）
@@ -308,7 +372,6 @@ def drive():
     js("document.getElementById('dlgAbout').close(); setTimeout(() => { throw new Error('テスト用の例外'); }, 0); null"); time.sleep(.8)
     check("画面の例外が、ログに残る", "テスト用の例外" in text(), True)
     # --- 式の欄が壊れる不具合（サイトのサンプルを貼る→中身を消す→入力も「全部消す」も効かなくなり、保存されて起動し直しても直らなかった）
-    import json as _json
     clear()
     sample = "\\begin{center}中央揃え\\end{center}"
     js("(() => { const c = document.getElementById('codeView'); c.value = %s; c.dispatchEvent(new Event('input', { bubbles: true })); })()" % _json.dumps(sample)); settle()
@@ -333,5 +396,18 @@ def drive():
     w.destroy()
 
 
-threading.Thread(target=drive, daemon=True).start()
+def drive_safe():
+    try:
+        drive()
+    except BaseException:
+        import traceback
+        traceback.print_exc()
+        print('RESULT 失敗（途中で例外）', flush=True)
+        try:
+            w.destroy()
+        except Exception:
+            pass
+
+
+threading.Thread(target=drive_safe, daemon=True).start()
 webview.start()

@@ -98,3 +98,45 @@ def test_markdown用():
     assert M.wrap_markdown("a\nb", "inline") == "$a b$"
     assert M.wrap_markdown("x", "block") == "$$\nx\n$$"
     assert M.wrap_markdown("x", "fence") == "```math\nx\n```"
+
+
+def test_複数行の部品は式全体の環境か式の途中の環境():
+    ms = [x for x in M.items() if x["cat"] == "複数行"]
+    assert len(ms) == 12
+    envs = {x["tex"].split("}")[0] for x in ms}
+    assert "\\begin{align" in envs and "\\begin{aligned" in envs and "\\begin{cases" in envs
+    for x in ms:
+        assert M.PH in x["tex"] and x["tex"].count("\\begin") == x["tex"].count("\\end")
+
+
+def test_TeXファイル_式だけのファイルは全体が1つ():
+    r = M.extract_math("\\frac{a}{b} % メモ\n")
+    assert [(p["kind"], p["tex"]) for p in r] == [("whole", "\\frac{a}{b}")]
+
+
+def test_TeXファイル_囲みは外す():
+    assert M.extract_math("$$\n\\sum x\n$$")[0]["tex"] == "\\sum x"
+    assert M.extract_math("\\[ x^2 \\]")[0]["tex"] == "x^2"
+
+
+def test_TeXファイル_文書は式を列挙し_コメントとエスケープを読み分ける():
+    doc = "\\documentclass{x}\\begin{document}文 $a+b$ と\\[ x^2 \\] 100\\% 50円 % $c$\n\\begin{align}p&=q\\\\r&=s\\end{align}\\end{document}"
+    r = M.extract_math(doc)
+    assert [(p["kind"], p["tex"][:8]) for p in r] == [("inline", "a+b"), ("display", "x^2"), ("display", "\\begin{a")]
+
+
+def test_TeXファイル_式の無い文書は空():
+    assert M.extract_math("\\documentclass{x}\\begin{document}なし\\end{document}") == []
+
+
+def test_TeXファイルを読む_文字コードはUTF8とCP932(tmp_path):
+    import handy_math as H
+    a = tmp_path / "a.tex"
+    a.write_bytes("\\frac{あ}{2}".encode("utf-8-sig"))
+    b = tmp_path / "b.tex"
+    b.write_bytes("\\frac{あ}{2}".encode("cp932"))
+    assert H.read_tex_file(str(a))["pieces"][0]["tex"] == "\\frac{あ}{2}"
+    assert H.read_tex_file(str(b))["pieces"][0]["tex"] == "\\frac{あ}{2}"
+    c = tmp_path / "c.tex"
+    c.write_text("\\documentclass{x}\\begin{document}本文だけ\\end{document}", encoding="utf-8")
+    assert "error" in H.read_tex_file(str(c))
