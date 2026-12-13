@@ -57,7 +57,7 @@ select, input[type=text], input[type=number], textarea { background: var(--bg); 
 #rhead .grow { flex: 1; }
 #codehead { display: flex; align-items: baseline; gap: 10px; }
 #codehead .sub { color: var(--muted); font-size: 13px; }
-math-field { display: block; width: 100%; flex: 1; min-height: 160px; font-size: 34px; padding: 14px 16px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); --caret-color: var(--accent); --selection-background-color: rgba(47,129,247,.3); --placeholder-color: #d29922; }
+math-field { display: block; width: 100%; flex: 1; min-height: 160px; overflow: auto; font-size: 34px; padding: 14px 16px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); --caret-color: var(--accent); --selection-background-color: rgba(47,129,247,.3); --placeholder-color: #d29922; }
 math-field:focus-within { border-color: var(--accent); outline: none; }
 math-field::part(virtual-keyboard-toggle), math-field::part(menu-toggle) { display: none; }
 #warn { display: none; align-items: center; gap: 10px; background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 6px 12px; font-weight: 600; }
