@@ -255,6 +255,12 @@ def drive():
     clear(); js("mf.value = 'x+1'; null"); settle()
     item("等号をそろえて並べる（align*・番号なし）")
     check("ふつうの式があるとき align を押すと、式は消えず、最初のセルへ入る", [val().startswith("\\begin{align*}"), "x+1" in val(), js("phCount()")], [True, True, 3])
+    clear(); js("mf.value = %s; mf.focus(); mf.executeCommand('moveToMathfieldEnd'); null" % _json.dumps("\\begin{align}x&=1\\\\y&=2\\end{align}")); settle()
+    js("mf.executeCommand('moveToMathfieldStart'); null"); settle()                                # 先頭の行にカーソルがあっても、同じ結果になる
+    js("addAlignRow(); null"); settle()
+    check("align の行追加は、「□ = □」の形の行になり、カーソルは 1 列目", [js("mf.value.replace(/\\s/g, '')"), js("phCount()")], ["\\begin{align}x&=1\\\\y&=2\\\\\\placeholder{}&=\\placeholder{}\\end{align}", 2])
+    js("mf.insert('W', { format: 'latex' }); null"); settle()
+    check("追加した行へ打つと、1 列目に入る", "W&=" in js("mf.value.replace(/\\s/g, '')"), True)
     clear(); item("式の中の等号そろえ（aligned）")
     check("aligned は、式の途中へ入る環境として入る", [val().startswith("\\begin{aligned}"), js("phCount()")], [True, 4])
     clear(); item("番号つきの 1 行の式（equation）")

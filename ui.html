@@ -444,8 +444,19 @@ function setupMouse() {
 }
 
 // Esc は、MathLive では「式の一部を TeX コードに変える」操作になり、意図しない変更になるので、無効にする
+function addAlignRow() {                                             // align の行を足す。MathLive の標準は、空のセルが並ぶだけで、カーソルの位置によって結果も変わるので、
+  const r = mf.value.match(ROOT_RE);                                 // 式の文字列へ「□ = □」の行を、末尾に足す（カーソルは、足した行の 1 列目）
+  if (!r) return;
+  mf.value = '\\begin{' + r[1] + '}' + r[2].replace(/\s+$/, '') + ' \\\\ \\placeholder{} & =\\placeholder{}\\end{' + r[1] + '}';
+  mf.focus(); mf.executeCommand('moveToMathfieldEnd');
+  mf.executeCommand('moveToPreviousPlaceholder');                    // 末尾からの 1 回で、足した行の 1 列目へ着く（実測）
+  onChange();
+}
 function setupKeys() {
-  mf.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } }, true);
+  mf.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
+    else if (e.key === 'Enter' && e.ctrlKey && !e.shiftKey && !e.altKey && /^\s*\\begin\{align\*?\}/.test(mf.value)) { e.preventDefault(); e.stopPropagation(); try { addAlignRow(); } catch (x) { logMsg('行の追加に失敗: ' + x); } }
+  }, true);
 }
 function nextPlaceholder() { mf.focus(); mf.executeCommand('moveToNextPlaceholder'); }
 
