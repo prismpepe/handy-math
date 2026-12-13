@@ -505,7 +505,22 @@ function addRow() {                                                  // 表の�
   onChange();
   return true;
 }
+// 英単語の断片が、そのまま記号になるショートカット（or→∨、and→∧、in→∈ など）は止める。
+// History の or、Annual の nn、Property の prop、Tariff の iff のように、変数名や単語の途中で当たってしまうため。
+// 分数（/）・上付き（^）・下付き（_）・sqrt・pi・ギリシャ文字・sin/cos/tan/ln などの関数名は、そのまま使える。
+// sum・int・lim・log のように、入力欄まで作るものも止める（Points の int が積分になるため）。総和・積分・極限は、分類「総和・積分・極限」の部品から入れる。
+const DROP_SHORTCUTS = ['and', 'or', 'not', 'of', 'in', '!in', 'sub', 'sup', 'sube', 'supe', 'del', 'grad', 'deg', 'mean', 'median', 'mod', '(mod',
+  'mm', 'cm', 'km', 'kg', 'ft', 'inch', 'mi', 'lt', 'lt=', 'gt', 'gt=', '-lt', 'ch', 'sh', 'th', 'tg', 'ctg', 'cth', 'lb', 'lg', 'fft', 'erf', 'erfc', 'bessel',
+  'randomReal', 'randomInteger', 'defint', 'approaches', 'asterisk', 'union', 'divide', 'setminus', 'times', 'diamond', 'square', 'iff', 'prop',
+  'vv', 'vvv', 'nn', 'nnn', 'uu', 'uuu', 'Re', 'Im', 'uarr', 'darr', 'rarr', 'rArr', 'larr', 'lArr', 'harr', 'hArr', 'ceil', 'floor', 'cbrt', 'nthroot',
+  'sum', 'int', 'prod', 'lim', 'liminf', 'limsup', 'argmin', 'argmax', 'log', 'xin', 'sint'];
+function setupShortcuts() {
+  const sc = Object.assign({}, mf.inlineShortcuts);
+  for (const k of DROP_SHORTCUTS) delete sc[k];
+  mf.inlineShortcuts = sc;
+}
 function setupKeys() {
+  setupShortcuts();
   mf.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
     else if (e.key === 'Enter' && e.ctrlKey && !e.shiftKey && !e.altKey) {

@@ -280,6 +280,13 @@ def drive():
     for _ in range(16): js(ctrl_enter)
     settle()
     check("行を何行足しても、式の欄からはみ出さない（欄の中でスクロールする）", js("(() => { const a = mf.getBoundingClientRect(), b = document.getElementById('howto').getBoundingClientRect(); return [a.bottom <= b.top + 1, mf.scrollHeight > mf.clientHeight]; })()"), [True, True])
+    # 変数名や英単語が、途中で記号に化けない（History の or、Points の int など）
+    bad = []
+    for word in ['History', 'Annual', 'Property', 'Tariff', 'Points', 'Summary', 'Limit', 'Logic', 'Sometimes', 'Notice', 'Android']:
+        clear(); js("mf.focus(); null")
+        for ch in word: js("mf.executeCommand(['insert', %s]); null" % _json.dumps(ch))
+        if val() != word: bad.append((word, val()))
+    check("英単語を打っても、途中で記号に変わらない", bad, [])
     clear(); item("式の中の等号そろえ（aligned）")
     check("aligned は、式の途中へ入る環境として入る", [val().startswith("\\begin{aligned}"), js("phCount()")], [True, 4])
     clear(); item("番号つきの 1 行の式（equation）")
