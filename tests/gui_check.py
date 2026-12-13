@@ -271,9 +271,20 @@ def drive():
         js("mf.insert('W', { format: 'latex' }); null"); settle()
         v = js("mf.value"); last = v.split('\\\\')[-1]
         if 'equation' in n:
-            check("Ctrl+Enter：%s は、複数行（align）になり、足した行の 1 列目へカーソルが入る" % n, [rows1 - rows0, 'W&=' in v.replace(' ', ''), v.startswith('\\begin{align}')], [1, True, True])
+            check("Ctrl+Enter：%s は、□ 1 つの行を足し（gather へ替わる）、足した行へカーソルが入る" % n, [rows1 - rows0, v.replace(' ', '').endswith('\\\\W\\end{gather}'), v.startswith('\\begin{gather}')], [1, True, True])
         else:
             check("Ctrl+Enter：%s は、行を 1 つ足し、最初の入力欄にカーソルが入る" % n, [rows1 - rows0, last.lstrip().startswith('W') or ('&' in last and 'W' in last), v.count('Q'), 'placeholder' in v], [1, True, 1, True])
+    # 足される行は、部品の見本（サムネイル）の最終行と、同じ形になる（列の数と、等号の有無）
+    import mathsyms
+    def shape(row):
+        return (row.count('&'), '=' in row)
+    for n in mnames:
+        tex = [t for (c, nm, kw, t) in mathsyms.ITEMS if nm == n][0]
+        rows = tex.split('\\\\')
+        want = shape(rows[-1].split('\\end{')[0])
+        clear(); item(n); js("mf.insert('Q', { format: 'latex' }); null"); settle(); js(ctrl_enter); settle()
+        added = js("mf.value").split('\\\\')[-1].split('\\end{')[0]
+        check("見本と同じ形の行が足される：%s" % n, shape(added), want)
     clear(); js("mf.value = 'x^2'; mf.focus(); null"); settle(); js(ctrl_enter); settle()
     check("Ctrl+Enter：表の外では、式を変えない", val(), "x^2")
     clear(); item("等号をそろえて並べる（align*・番号なし）")
@@ -287,6 +298,8 @@ def drive():
         for ch in word: js("mf.executeCommand(['insert', %s]); null" % _json.dumps(ch))
         if val() != word: bad.append((word, val()))
     check("英単語を打っても、途中で記号に変わらない", bad, [])
+    clear(); item("番号つきの 1 行の式（equation）"); js("mf.insert('x^2+1=5', { format: 'latex' }); null"); settle(); js(ctrl_enter); settle()
+    check("入力済みの 1 行の式から行を足すと、式はそのまま残り、足す行は □ だけ（等号は付かない）", js("mf.value.replace(/\\s/g, '')"), "\\begin{gather}x^2+1=5\\\\\\placeholder{}\\end{gather}")
     clear(); item("式の中の等号そろえ（aligned）")
     check("aligned は、式の途中へ入る環境として入る", [val().startswith("\\begin{aligned}"), js("phCount()")], [True, 4])
     clear(); item("番号つきの 1 行の式（equation）")

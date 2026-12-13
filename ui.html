@@ -493,17 +493,23 @@ function stopsBefore(v, sp, body) {                                  // カー�
 function addRow() {                                                  // 表の行を足す。MathLive の標準は、環境によっては最初のセルを消してしまうので、
   const env = cursorEnv();                                           // 式の文字列へ行を足して、足した行の最初の入力欄にカーソルを置く
   if (!env || !ROW_ENVS.test(env.name)) return false;
-  const v = mf.value, sp = envSpan(v, env.index);
+  let v = mf.value; const sp = envSpan(v, env.index);
   if (!sp || sp.name !== env.name) return false;
-  const body = v.slice(sp.bodyAt, sp.endAt);
+  let body = v.slice(sp.bodyAt, sp.endAt);
   const wasOne = sp.name === 'align' && !/\\\\/.test(body) && /&\s*$/.test(body);   // 番号つきの 1 行の式（equation の代わり）。行を足すと、複数行の align になる
+  if (wasOne) {                                                      // 番号つきの 1 行の式は、足した行も「□」1 つの行（各行に番号が付く）。環境は、等号を持たない gather へ替える
+    body = body.replace(/&\s*$/, '').trim();
+    const open = '\\begin{align}', close = '\\end{align}', at = sp.bodyAt - open.length;
+    v = v.slice(0, at) + '\\begin{gather}' + body + '\\end{gather}' + v.slice(sp.endAt + close.length);
+    sp.name = 'gather'; sp.bodyAt = at + '\\begin{gather}'.length; sp.endAt = sp.bodyAt + body.length;
+  }
   const row = newRowFor(sp.name, body), head = v.slice(0, sp.endAt).replace(/\s+$/, '') + ' \\\\ ';
   const moves = stopsBefore(v, sp, body) + 1 + (/^\s*&/.test(row) ? 1 : 0);   // 足す行の最初の入力欄までの、移動の回数
   mf.value = head + row + v.slice(sp.endAt);
   mf.focus(); mf.executeCommand('moveToMathfieldStart');
   for (let i = 0; i < moves; i++) mf.executeCommand('moveToNextPlaceholder');
   onChange();
-  if (wasOne) status('番号つきの 1 行の式を、複数行（align）にして、行を足しました。各行に番号が付きます。');
+  if (wasOne) status('番号つきの 1 行の式を、複数行（gather）にして、行を足しました。各行に番号が付きます。');
   return true;
 }
 // 英単語の断片が、そのまま記号になるショートカット（or→∨、and→∧、in→∈ など）は止める。
