@@ -305,11 +305,16 @@ function phCount() { return (mf.value.match(/\\placeholder/g) || []).length; }
 // 数えるのは、命令の引数と添え字（\frac{}{}・\sqrt{}・^{}・_{} など。2 つ目の引数は、直前の } の後ろ）だけ。表の空セルや、式に付かない {} は、意図して空にすることがあるので数えない。
 function emptyArgCount(v) { return ((v === undefined ? mf.value : v).match(/(?:\\(?!placeholder)[A-Za-z]+|[\^_\}\]])\{\}/g) || []).length; }
 function holeCount() { return phCount() + emptyArgCount(); }
-function emptyArgPositions() {                                        // 空の入力欄にカーソルを置ける位置（表のセルは除く）
+function holePositions() {                                           // 空欄（□ と、空の入力欄）の位置。ph が true なら □
   const out = [];
   try {
     const model = mf._mathfield.model, last = mf.lastOffset;
-    for (let p = 0; p <= last; p++) { const q = model.at(p); if (q && q.type === 'first' && q.parent && !q.parent.environmentName && q.siblings && q.siblings.length === 1 && q.parent.type !== 'placeholder') out.push(p); }
+    for (let p = 0; p <= last; p++) {
+      const q = model.at(p); if (!q) continue;
+      if (q.type === 'placeholder') out.push({ p, ph: true });
+      else if (q.type === 'first' && q.parent && !q.parent.environmentName && q.siblings && q.siblings.length === 1 && q.parent.type !== 'placeholder'
+        && !(q.parent.type === 'surd' && q.treeBranch === 'above')) out.push({ p, ph: false });                    // 表のセルと、根号の指数（空でもよい）は除く
+    }
   } catch (x) { }
   return out;
 }
@@ -550,12 +555,12 @@ function setupKeys() {
     }
   }, true);
 }
-function nextPlaceholder() {
+function nextPlaceholder() {                                         // カーソルの次の空欄へ。後ろに無ければ、先頭の空欄へ戻る（MathLive の命令は、後ろに無いと動かない）
   mf.focus();
-  if (phCount() > 0 || emptyArgCount() === 0) { mf.executeCommand('moveToNextPlaceholder'); return; }
-  const ps = emptyArgPositions();                                    // □ が無く、空の入力欄だけが残っているとき
-  if (!ps.length) return;
-  mf.position = ps.find(p => p > mf.position) ?? ps[0];
+  const hs = holePositions();
+  if (!hs.length) { mf.executeCommand('moveToNextPlaceholder'); return; }
+  const h = hs.find(x => x.p > mf.position) || hs[0];
+  if (h.ph) mf.selection = { ranges: [[h.p - 1, h.p]], direction: 'forward' }; else mf.position = h.p;
 }
 
 /* ---------- 出力 ---------- */

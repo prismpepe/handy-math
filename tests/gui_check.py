@@ -311,6 +311,33 @@ def drive():
     for label_, tex_ in [("split の左の空セル", "\\begin{split}a & =b\\\\ & =c\\end{split}"), ("array の空セル", "\\begin{array}{cc}a & \\\\ & d\\end{array}"), ("{}^{14}C", "{}^{14}C")]:
         clear(); js("setMath(%s); null" % _json.dumps(tex_)); settle()
         check("意図して空にした欄は、警告しない：%s" % label_, js("holeCount()"), 0)
+    # 「次の空欄へ」は、カーソルがどこにあっても、空欄（□ または空の入力欄）へ入る
+    bad = []
+    for tex_ in ['\\sqrt[\\placeholder{}]{2}', '\\frac{\\placeholder{}}{\\placeholder{}}', '\\frac{}{2}+x', 'x^{}+\\placeholder{}', '\\sqrt[3]{}', 'a+\\frac{1}{}+b',
+                 '\\begin{align}x &= \\placeholder{} \\\\ \\placeholder{} &= 1\\end{align}', '\\sqrt{\\frac{}{\\placeholder{}}}']:
+        clear(); js("setMath(%s); null" % _json.dumps(tex_)); settle()
+        last = js("mf.lastOffset")
+        for pos_ in range(last + 1):
+            js("setMath(%s); mf.focus(); mf.position = %d; null" % (_json.dumps(tex_), pos_)); settle()
+            n0 = js("holeCount()")
+            js("document.getElementById('btnNext').click(); null"); settle()
+            js("mf.insert('Z', { format: 'latex' }); null"); settle()
+            if js("holeCount()") != n0 - 1: bad.append((tex_, pos_, val()))
+    check("「次の空欄へ」は、どの位置のカーソルからでも、空欄へ入る", bad, [])
+    # 全部品について、先頭と末尾のカーソル位置から「次の空欄へ」を押すと、空欄へ入る
+    bad = []
+    allnames = [t[1] for t in __import__('mathsyms').ITEMS]
+    for nm_ in allnames:
+        tex_ = [t[3] for t in __import__('mathsyms').ITEMS if t[1] == nm_][0]
+        for where_ in ('start', 'end'):
+            clear(); js("setMath(%s); null" % _json.dumps(tex_.replace('□', '\\placeholder{}'))); settle()
+            n0 = js("holeCount()")
+            if n0 == 0: continue
+            js("mf.focus(); mf.executeCommand(%s); null" % _json.dumps('moveToMathfieldStart' if where_ == 'start' else 'moveToMathfieldEnd')); settle()
+            js("document.getElementById('btnNext').click(); null"); settle()
+            js("mf.insert('Z', { format: 'latex' }); null"); settle()
+            if js("holeCount()") != n0 - 1: bad.append((nm_, where_, val()))
+    check("全部品で、「次の空欄へ」が空欄へ入る（先頭・末尾のカーソルから）", bad, [])
     clear(); item("式の中の等号そろえ（aligned）")
     check("aligned は、式の途中へ入る環境として入る", [val().startswith("\\begin{aligned}"), js("phCount()")], [True, 4])
     clear(); item("番号つきの 1 行の式（equation）")
