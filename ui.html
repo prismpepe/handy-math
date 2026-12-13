@@ -444,18 +444,76 @@ function setupMouse() {
 }
 
 // Esc は、MathLive では「式の一部を TeX コードに変える」操作になり、意図しない変更になるので、無効にする
-function addAlignRow() {                                             // align の行を足す。MathLive の標準は、空のセルが並ぶだけで、カーソルの位置によって結果も変わるので、
-  const r = mf.value.match(ROOT_RE);                                 // 式の文字列へ「□ = □」の行を、末尾に足す（カーソルは、足した行の 1 列目）
-  if (!r) return;
-  mf.value = '\\begin{' + r[1] + '}' + r[2].replace(/\s+$/, '') + ' \\\\ \\placeholder{} & =\\placeholder{}\\end{' + r[1] + '}';
-  mf.focus(); mf.executeCommand('moveToMathfieldEnd');
-  mf.executeCommand('moveToPreviousPlaceholder');                    // 末尾からの 1 回で、足した行の 1 列目へ着く（実測）
+const ROW_ENVS = /^(align\*?|aligned|gather\*?|gathered|multline\*?|split|cases|array)$/;
+function cursorEnv() {                                               // カーソルのある、いちばん内側の表（環境）が、式の中で何番目の \begin か、と名前を返す。無ければ null
+  try {
+    const model = mf._mathfield.model, last = mf.lastOffset, seen = [];
+    const chainAt = p => { const c = []; for (let q = model.at(p); q; q = q.parent) if (q.environmentName) c.push(q); return c; };
+    for (let p = 0; p <= last; p++) for (const q of chainAt(p).reverse()) if (!seen.includes(q)) seen.push(q);   // 外側を先に（\begin が現れる順）
+    const here = chainAt(mf.position);
+    if (!here.length) return null;
+    const idx = seen.indexOf(here[0]);
+    return idx < 0 ? null : { index: idx, name: here[0].environmentName, total: seen.length };
+  } catch (x) { return null; }
+}
+function envSpan(v, index) {                                         // 式の文字列で、index 番目の \begin から対応する \end までの位置を返す
+  const re = /\\(begin|end)\{([^}]*)\}/g, stack = []; let m, n = -1;
+  while ((m = re.exec(v))) {
+    if (m[1] === 'begin') { n++; stack.push({ n, name: m[2], at: m.index, bodyAt: m.index + m[0].length }); }
+    else { const t = stack.pop(); if (t && t.n === index) return { name: t.name, bodyAt: t.bodyAt, endAt: m.index }; }
+  }
+  return null;
+}
+function newRowFor(name, body) {                                     // 環境ごとの、足す行の中身
+  const P = '\\placeholder{}';
+  if (/^align\*?$|^aligned$/.test(name)) return P + ' & =' + P;
+  if (name === 'split') return ' & =' + P;
+  if (name === 'cases') return P + ' & ' + P;
+  if (name === 'array') { const a = body.match(/^\s*\{([^}]*)\}/), n = a ? a[1].replace(/[^lcr]/g, '').length || 2 : 2; return Array(n).fill(P).join(' & '); }
+  return P;                                                           // gather・gathered・multline: 1 列
+}
+function stopsBefore(v, sp, body) {                                  // カーソルが止まる所（入力欄と、空のセル）が、足す行より前に何か所あるか
+  const ph = t => (t.match(/\\placeholder(\[[^\]]*\])?\{/g) || []).length;
+  let n = ph(v.slice(0, sp.bodyAt));
+  let t = body.replace(/\s+$/, '');
+  if (sp.name === 'array') t = t.replace(/^\s*\{[^}]*\}/, '');
+  let depth = 0, cell = '', cells = [];
+  for (let i = 0; i < t.length; i++) {
+    if (/^\\(begin|end)\{/.test(t.slice(i))) { const m = t.slice(i).match(/^\\(begin|end)\{[^}]*\}/); depth += m[1] === 'begin' ? 1 : -1; cell += m[0]; i += m[0].length - 1; continue; }
+    const c = t[i];
+    if (c === '{') depth++; else if (c === '}') depth--;
+    if (depth === 0 && c === '&') { cells.push(cell); cell = ''; continue; }
+    if (depth === 0 && c === '\\' && t[i + 1] === '\\') { cells.push(cell); cell = ''; i++; continue; }
+    cell += c;
+  }
+  cells.push(cell);
+  for (const c of cells) n += ph(c) || (c.trim() === '' ? 1 : 0);
+  return n;
+}
+function addRow() {                                                  // 表の行を足す。MathLive の標準は、環境によっては最初のセルを消してしまうので、
+  const env = cursorEnv();                                           // 式の文字列へ行を足して、足した行の最初の入力欄にカーソルを置く
+  if (!env || !ROW_ENVS.test(env.name)) return false;
+  const v = mf.value, sp = envSpan(v, env.index);
+  if (!sp || sp.name !== env.name) return false;
+  const body = v.slice(sp.bodyAt, sp.endAt);
+  if (sp.name === 'align' && !/\\\\/.test(body) && /&\s*$/.test(body)) { status('番号つきの 1 行の式には、行を足せません。複数行にするには、「等号をそろえて並べる」の部品を使います。'); return true; }
+  const row = newRowFor(sp.name, body), head = v.slice(0, sp.endAt).replace(/\s+$/, '') + ' \\\\ ';
+  const moves = stopsBefore(v, sp, body) + 1 + (/^\s*&/.test(row) ? 1 : 0);   // 足す行の最初の入力欄までの、移動の回数
+  mf.value = head + row + v.slice(sp.endAt);
+  mf.focus(); mf.executeCommand('moveToMathfieldStart');
+  for (let i = 0; i < moves; i++) mf.executeCommand('moveToNextPlaceholder');
   onChange();
+  return true;
 }
 function setupKeys() {
   mf.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
-    else if (e.key === 'Enter' && e.ctrlKey && !e.shiftKey && !e.altKey && /^\s*\\begin\{align\*?\}/.test(mf.value)) { e.preventDefault(); e.stopPropagation(); try { addAlignRow(); } catch (x) { logMsg('行の追加に失敗: ' + x); } }
+    else if (e.key === 'Enter' && e.ctrlKey && !e.shiftKey && !e.altKey) {
+      let done = false;                                              // 表の外では、MathLive の標準が式全体を align で包んでしまうので、何もしない
+      try { done = addRow(); } catch (x) { logMsg('行の追加に失敗: ' + x); }
+      e.preventDefault(); e.stopPropagation();
+      if (!done) status('行を足せるのは、複数行の部品（align・gather・cases など）の中にカーソルがあるときです。');
+    }
   }, true);
 }
 function nextPlaceholder() { mf.focus(); mf.executeCommand('moveToNextPlaceholder'); }

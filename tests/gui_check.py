@@ -257,10 +257,25 @@ def drive():
     check("ふつうの式があるとき align を押すと、式は消えず、最初のセルへ入る", [val().startswith("\\begin{align*}"), "x+1" in val(), js("phCount()")], [True, True, 3])
     clear(); js("mf.value = %s; mf.focus(); mf.executeCommand('moveToMathfieldEnd'); null" % _json.dumps("\\begin{align}x&=1\\\\y&=2\\end{align}")); settle()
     js("mf.executeCommand('moveToMathfieldStart'); null"); settle()                                # 先頭の行にカーソルがあっても、同じ結果になる
-    js("addAlignRow(); null"); settle()
+    js("addRow(); null"); settle()
     check("align の行追加は、「□ = □」の形の行になり、カーソルは 1 列目", [js("mf.value.replace(/\\s/g, '')"), js("phCount()")], ["\\begin{align}x&=1\\\\y&=2\\\\\\placeholder{}&=\\placeholder{}\\end{align}", 2])
     js("mf.insert('W', { format: 'latex' }); null"); settle()
     check("追加した行へ打つと、1 列目に入る", "W&=" in js("mf.value.replace(/\\s/g, '')"), True)
+    # Ctrl+Enter の行追加は、複数行の部品のすべてで、同じ作法になる（Ctrl+Enter の押下そのものを送る）
+    ctrl_enter = "mf.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, composed: true, cancelable: true })); null"
+    for n in mnames:
+        clear(); item(n); js("mf.insert('Q', { format: 'latex' }); null"); settle()
+        rows0 = js("mf.value.split('\\\\\\\\').length")
+        js(ctrl_enter); settle()
+        rows1 = js("mf.value.split('\\\\\\\\').length")
+        js("mf.insert('W', { format: 'latex' }); null"); settle()
+        v = js("mf.value"); last = v.split('\\\\')[-1]
+        if 'equation' in n:
+            check("Ctrl+Enter：%s は、行を足さない" % n, [rows1 - rows0, 'QW' in v.replace(' ', '')], [0, True])
+        else:
+            check("Ctrl+Enter：%s は、行を 1 つ足し、最初の入力欄にカーソルが入る" % n, [rows1 - rows0, last.lstrip().startswith('W') or ('&' in last and 'W' in last), v.count('Q'), 'placeholder' in v], [1, True, 1, True])
+    clear(); js("mf.value = 'x^2'; mf.focus(); null"); settle(); js(ctrl_enter); settle()
+    check("Ctrl+Enter：表の外では、式を変えない", val(), "x^2")
     clear(); item("式の中の等号そろえ（aligned）")
     check("aligned は、式の途中へ入る環境として入る", [val().startswith("\\begin{aligned}"), js("phCount()")], [True, 4])
     clear(); item("番号つきの 1 行の式（equation）")
