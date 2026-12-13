@@ -271,7 +271,7 @@ def drive():
         js("mf.insert('W', { format: 'latex' }); null"); settle()
         v = js("mf.value"); last = v.split('\\\\')[-1]
         if 'equation' in n:
-            check("Ctrl+Enter：%s は、行を足さない" % n, [rows1 - rows0, 'QW' in v.replace(' ', '')], [0, True])
+            check("Ctrl+Enter：%s は、複数行（align）になり、足した行の 1 列目へカーソルが入る" % n, [rows1 - rows0, 'W&=' in v.replace(' ', ''), v.startswith('\\begin{align}')], [1, True, True])
         else:
             check("Ctrl+Enter：%s は、行を 1 つ足し、最初の入力欄にカーソルが入る" % n, [rows1 - rows0, last.lstrip().startswith('W') or ('&' in last and 'W' in last), v.count('Q'), 'placeholder' in v], [1, True, 1, True])
     clear(); js("mf.value = 'x^2'; mf.focus(); null"); settle(); js(ctrl_enter); settle()

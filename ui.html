@@ -477,17 +477,17 @@ function stopsBefore(v, sp, body) {                                  // カー�
   let n = ph(v.slice(0, sp.bodyAt));
   let t = body.replace(/\s+$/, '');
   if (sp.name === 'array') t = t.replace(/^\s*\{[^}]*\}/, '');
-  let depth = 0, cell = '', cells = [];
+  let depth = 0, cell = '', row = [], rows = [];
   for (let i = 0; i < t.length; i++) {
     if (/^\\(begin|end)\{/.test(t.slice(i))) { const m = t.slice(i).match(/^\\(begin|end)\{[^}]*\}/); depth += m[1] === 'begin' ? 1 : -1; cell += m[0]; i += m[0].length - 1; continue; }
     const c = t[i];
     if (c === '{') depth++; else if (c === '}') depth--;
-    if (depth === 0 && c === '&') { cells.push(cell); cell = ''; continue; }
-    if (depth === 0 && c === '\\' && t[i + 1] === '\\') { cells.push(cell); cell = ''; i++; continue; }
+    if (depth === 0 && c === '&') { row.push(cell); cell = ''; continue; }
+    if (depth === 0 && c === '\\' && t[i + 1] === '\\') { row.push(cell); rows.push(row); row = []; cell = ''; i++; continue; }
     cell += c;
   }
-  cells.push(cell);
-  for (const c of cells) n += ph(c) || (c.trim() === '' ? 1 : 0);
+  row.push(cell); rows.push(row);
+  for (const r of rows) r.forEach((c, k) => { n += ph(c) || (c.trim() === '' && !(r.length > 1 && k === r.length - 1) ? 1 : 0); });   // 複数列の行の、末尾の空セルは止まらない
   return n;
 }
 function addRow() {                                                  // 表の行を足す。MathLive の標準は、環境によっては最初のセルを消してしまうので、
@@ -496,13 +496,14 @@ function addRow() {                                                  // 表の�
   const v = mf.value, sp = envSpan(v, env.index);
   if (!sp || sp.name !== env.name) return false;
   const body = v.slice(sp.bodyAt, sp.endAt);
-  if (sp.name === 'align' && !/\\\\/.test(body) && /&\s*$/.test(body)) { status('番号つきの 1 行の式には、行を足せません。複数行にするには、「等号をそろえて並べる」の部品を使います。'); return true; }
+  const wasOne = sp.name === 'align' && !/\\\\/.test(body) && /&\s*$/.test(body);   // 番号つきの 1 行の式（equation の代わり）。行を足すと、複数行の align になる
   const row = newRowFor(sp.name, body), head = v.slice(0, sp.endAt).replace(/\s+$/, '') + ' \\\\ ';
   const moves = stopsBefore(v, sp, body) + 1 + (/^\s*&/.test(row) ? 1 : 0);   // 足す行の最初の入力欄までの、移動の回数
   mf.value = head + row + v.slice(sp.endAt);
   mf.focus(); mf.executeCommand('moveToMathfieldStart');
   for (let i = 0; i < moves; i++) mf.executeCommand('moveToNextPlaceholder');
   onChange();
+  if (wasOne) status('番号つきの 1 行の式を、複数行（align）にして、行を足しました。各行に番号が付きます。');
   return true;
 }
 // 英単語の断片が、そのまま記号になるショートカット（or→∨、and→∧、in→∈ など）は止める。
