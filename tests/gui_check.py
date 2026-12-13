@@ -243,6 +243,7 @@ def drive():
     mnames = js("Array.from(document.querySelectorAll('#items .item .n')).map(e => e.textContent)")
     check("「複数行」の分類に、align・gather・multline・equation・aligned などが並ぶ", [len(mnames), any('align・番号つき' in n for n in mnames), any('equation' in n for n in mnames), any('multline' in n for n in mnames)], [12, True, True, True])
     check("「複数行」の部品は、すべて描ける（描けないときは、TeX の文字が出る）", js("Array.from(document.querySelectorAll('#items .item')).filter(b => !b.querySelector('.katex')).length"), 0)
+    check("部品の見本には、式番号（(1)(2)…）が出ない", js("document.querySelectorAll('#items .eqn-num, #items .tag').length"), 0)
     item("等号をそろえて並べる（align・番号つき）")
     check("空の欄へ align を入れると、4 つの空欄が並ぶ", [val().startswith("\\begin{align}"), js("phCount()")], [True, 4])
     cat('基本'); item("分数"); cat('複数行')

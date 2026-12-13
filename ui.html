@@ -173,7 +173,7 @@ let tblKind = 'matrix';
 
 /* ---------- 表示 ---------- */
 function texPrev(t) {
-  t = t.replace(/\{multline(\*?)\}/g, '{gather$1}');                   // KaTeX は multline を描けないので、見本の表示だけ gather にする                                                // □ は、描くときだけ \square にする（\text の中は、$ で数式に切り替える）
+  t = t.replace(/\{(align|gather|multline)\*?\}/g, (m, n) => '{' + (n === 'multline' ? 'gather' : n) + '*}');   // 見本は、式番号を描かない（枠が狭く、(1)(2)… が式に重なる）。KaTeX は multline も描けないので gather で代用する                   // KaTeX は multline を描けないので、見本の表示だけ gather にする                                                // □ は、描くときだけ \square にする（\text の中は、$ で数式に切り替える）
   t = t.replace(/\\text\{([^{}]*)\}/g, (m, a) => '\\text{' + a.split(PH).join('$\\square$') + '}');
   return t.split(PH).join('\\square ');
 }
